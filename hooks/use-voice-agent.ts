@@ -173,11 +173,64 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
         const nameMatch = text.match(/(?:my )?name is ([a-zA-Z\s]+)/i)
         if (nameMatch && validators.name(nameMatch[1].trim())) {
           const name = nameMatch[1].trim()
-          updateProfile({ name })
-          setProvenance("name", "Voice")
+          // Check if this looks like only a first name (single word)
+          const nameParts = name.split(/\s+/)
+          if (nameParts.length === 1) {
+            // Only first name provided, store as firstName and ask for last name
+            updateProfile({ firstName: name })
+            setProvenance("firstName", "Voice")
+            config.onFieldLock?.({
+              fieldId: "firstName",
+              value: name,
+              confidence: 0.9,
+              source: "Voice",
+            })
+            // Ask for last name
+            setTimeout(() => {
+              speak("I have your first name. Could you please provide your last name or surname?")
+            }, 1000)
+          } else {
+            // Full name provided
+            updateProfile({ name })
+            setProvenance("name", "Voice")
+            config.onFieldLock?.({
+              fieldId: "name",
+              value: name,
+              confidence: 0.9,
+              source: "Voice",
+            })
+          }
+          audioManager.playChime("lock")
+        }
+      }
+
+      // Handle last name specifically
+      if (lowerText.includes("last name is") || lowerText.includes("surname is") || lowerText.includes("family name is")) {
+        const lastNameMatch = text.match(/(?:last name is|surname is|family name is) ([a-zA-Z\s]+)/i)
+        if (lastNameMatch && validators.name(lastNameMatch[1].trim())) {
+          const lastName = lastNameMatch[1].trim()
+          updateProfile({ lastName })
+          setProvenance("lastName", "Voice")
           config.onFieldLock?.({
-            fieldId: "name",
-            value: name,
+            fieldId: "lastName",
+            value: lastName,
+            confidence: 0.9,
+            source: "Voice",
+          })
+          audioManager.playChime("lock")
+        }
+      }
+
+      // Handle mother's maiden name
+      if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
+        const motherNameMatch = text.match(/(?:mother'?s? (?:maiden )?name is|mother'?s? name is) ([a-zA-Z\s]+)/i)
+        if (motherNameMatch && validators.name(motherNameMatch[1].trim())) {
+          const mothersName = motherNameMatch[1].trim()
+          updateProfile({ mothersMaidenName: mothersName })
+          setProvenance("mothersMaidenName", "Voice")
+          config.onFieldLock?.({
+            fieldId: "mothersMaidenName",
+            value: mothersName,
             confidence: 0.9,
             source: "Voice",
           })
@@ -229,6 +282,12 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
 
     if (lowerText.includes("pan") || /[A-Z]{5}[0-9]{4}[A-Z]/.test(text)) {
       return "pan"
+    }
+    if (lowerText.includes("last name") || lowerText.includes("surname") || lowerText.includes("family name")) {
+      return "lastName"
+    }
+    if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
+      return "mothersMaidenName"
     }
     if (lowerText.includes("name")) {
       return "name"

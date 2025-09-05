@@ -69,9 +69,10 @@ export default function DataPullPage() {
         const response = await fetch("/api/data-sources/digilocker")
         const data = await response.json()
 
-        updateProfile({ name: data.name, dob: data.dob })
+        // Simulate incomplete data scenario - only first name available
+        updateProfile({ firstName: data.firstName, dob: data.dob })
         updatePII({ pan: data.pan })
-        setProvenance("name", "DigiLocker")
+        setProvenance("firstName", "DigiLocker")
         setProvenance("dob", "DigiLocker")
         setProvenance("pan", "DigiLocker")
 

@@ -19,7 +19,10 @@ export interface PII {
 
 export interface Profile {
   name?: string
+  firstName?: string
+  lastName?: string
   dob?: string
+  mothersMaidenName?: string
 }
 
 export type ProvenanceSource = "DigiLocker" | "CKYC" | "AA" | "Voice" | "OCR"
@@ -109,12 +112,22 @@ export const useSessionStore = create<SessionState & SessionActions>()(
 
       computeGaps: () => {
         const { profile, pii } = get()
-        const required = ["name", "dob", "pan", "currentAddress"]
+        const required = ["name", "dob", "pan", "currentAddress", "mothersMaidenName"]
         const gaps: string[] = []
 
-        if (!profile.name) gaps.push("name")
+        // Check if we have a complete name (either full name or first+last name)
+        const hasCompleteName = profile.name || (profile.firstName && profile.lastName)
+        if (!hasCompleteName) {
+          if (profile.firstName && !profile.lastName) {
+            gaps.push("lastName")
+          } else {
+            gaps.push("name")
+          }
+        }
+        
         if (!profile.dob) gaps.push("dob")
         if (!pii.pan) gaps.push("pan")
+        if (!profile.mothersMaidenName) gaps.push("mothersMaidenName")
         if (
           !pii.addresses.current?.line1 ||
           !pii.addresses.current?.city ||
