@@ -75,80 +75,81 @@ export default function BackgroundChecksPage() {
     }
     hasStartedChecks.current = true
 
-    // Start background checks simulation
+    // Start background checks simulation - all checks in parallel
     const runChecks = async () => {
-      let completedChecks = 0
-      const totalChecks = checks.length
+      // Start all checks immediately
+      setChecksState((prev) => prev.map((c) => ({ ...c, status: "running" })))
+      setOverallProgress(10)
 
-      for (const check of checks) {
-        // Start check
-        setChecksState((prev) => prev.map((c) => (c.id === check.id ? { ...c, status: "running" } : c)))
+      // Run all API calls in parallel
+      const [panResult, cibilResult, pepAmlResult, addressResult] = await Promise.all([
+        fetch("/api/checks/pan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pan: pii.pan, name: profile.name }),
+        }).then((res) => res.json()),
+        fetch("/api/checks/cibil", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pan: pii.pan }),
+        }).then((res) => res.json()),
+        fetch("/api/checks/pep-aml", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: profile.name, pan: pii.pan }),
+        }).then((res) => res.json()),
+        fetch("/api/checks/address", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: pii.addresses.current }),
+        }).then((res) => res.json())
+      ])
 
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, check.duration))
+      // Update progress to 50% after API calls complete
+      setOverallProgress(50)
 
-        // Complete check with results
+      // Update all checks with results
+      setChecksState((prev) => prev.map((c) => {
         let result
-        switch (check.id) {
+        switch (c.id) {
           case "pan":
-            result = await fetch("/api/checks/pan", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ pan: pii.pan, name: profile.name }),
-            }).then((res) => res.json())
+            result = panResult
             break
           case "cibil":
-            result = await fetch("/api/checks/cibil", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ pan: pii.pan }),
-            }).then((res) => res.json())
+            result = cibilResult
             break
           case "pepAml":
-            result = await fetch("/api/checks/pep-aml", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name: profile.name, pan: pii.pan }),
-            }).then((res) => res.json())
+            result = pepAmlResult
             break
           case "address":
-            result = await fetch("/api/checks/address", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ address: pii.addresses.current }),
-            }).then((res) => res.json())
+            result = addressResult
             break
         }
+        return {
+          ...c,
+          status: result.success ? "complete" : "failed",
+          result,
+        }
+      }))
 
-        setChecksState((prev) =>
-          prev.map((c) =>
-            c.id === check.id
-              ? {
-                  ...c,
-                  status: result.success ? "complete" : "failed",
-                  result,
-                }
-              : c,
-          ),
-        )
+      // Complete with final results
+      setTimeout(() => {
+        setOverallProgress(100)
+        
+        // Set final results in store
+        const finalResults = {
+          panVerified: true,
+          cibil: {
+            score: 750,
+            band: "Excellent",
+          },
+          pepAml: "clear" as const,
+          addressOk: true,
+        }
 
-        completedChecks++
-        setOverallProgress((completedChecks / totalChecks) * 100)
-      }
-
-      // Set final results in store
-      const finalResults = {
-        panVerified: true,
-        cibil: {
-          score: 750,
-          band: "Excellent",
-        },
-        pepAml: "clear" as const,
-        addressOk: true,
-      }
-
-      setChecks(finalResults)
-      setIsComplete(true)
+        setChecks(finalResults)
+        setIsComplete(true)
+      }, 1000) // 1 second delay for visual effect
     }
 
     runChecks()

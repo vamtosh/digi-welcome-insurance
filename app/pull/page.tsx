@@ -56,70 +56,48 @@ export default function DataPullPage() {
       return
     }
 
-    // Start data pulling simulation
+    // Start data pulling simulation - all operations in parallel
     const pullData = async () => {
-      // DigiLocker pull
+      // Start all pulls immediately
+      setSources((prev) => prev.map((s) => ({ ...s, status: "pulling" })))
+      setOverallProgress(10)
+
+      // Run all API calls in parallel
+      const [digilockerResponse, ckycResponse, aaResponse] = await Promise.all([
+        fetch("/api/data-sources/digilocker").then(res => res.json()),
+        fetch("/api/data-sources/ckyc").then(res => res.json()),
+        fetch("/api/data-sources/account-aggregator").then(res => res.json())
+      ])
+
+      // Update progress to 50% after API calls complete
+      setOverallProgress(50)
+
+      // Process DigiLocker data
+      updateProfile({ name: digilockerResponse.firstName, dob: digilockerResponse.dob })
+      updatePII({ pan: digilockerResponse.pan })
+      setProvenance("name", "DigiLocker")
+      setProvenance("dob", "DigiLocker")
+      setProvenance("pan", "DigiLocker")
+
+      // Process CKYC data
+      updatePII({
+        addresses: {
+          permanent: ckycResponse.permanentAddress,
+          current: ckycResponse.currentAddress,
+        },
+      })
+      setProvenance("permanentAddress", "CKYC")
+      setProvenance("currentAddress", "CKYC")
+
+      // Update all sources to complete with staggered timing for visual effect
       setTimeout(() => {
-        setSources((prev) => prev.map((s) => (s.id === "digilocker" ? { ...s, status: "pulling" } : s)))
-        setOverallProgress(10)
-      }, 500)
-
-      setTimeout(async () => {
-        // Simulate DigiLocker API call
-        const response = await fetch("/api/data-sources/digilocker")
-        const data = await response.json()
-
-        // Simulate incomplete data scenario - only first name available
-        updateProfile({ name: data.firstName, dob: data.dob })
-        updatePII({ pan: data.pan })
-        setProvenance("name", "DigiLocker")
-        setProvenance("dob", "DigiLocker")
-        setProvenance("pan", "DigiLocker")
-
-        setSources((prev) =>
-          prev.map((s) => (s.id === "digilocker" ? { ...s, status: "complete", confidence: 98 } : s)),
-        )
-        setOverallProgress(35)
-      }, 2000)
-
-      // CKYC pull
-      setTimeout(() => {
-        setSources((prev) => prev.map((s) => (s.id === "ckyc" ? { ...s, status: "pulling" } : s)))
-        setOverallProgress(45)
-      }, 2500)
-
-      setTimeout(async () => {
-        const response = await fetch("/api/data-sources/ckyc")
-        const data = await response.json()
-
-        updatePII({
-          addresses: {
-            permanent: data.permanentAddress,
-            current: data.currentAddress,
-          },
-        })
-        setProvenance("permanentAddress", "CKYC")
-        setProvenance("currentAddress", "CKYC")
-
-        setSources((prev) => prev.map((s) => (s.id === "ckyc" ? { ...s, status: "complete", confidence: 95 } : s)))
-        setOverallProgress(70)
-      }, 4000)
-
-      // Account Aggregator pull
-      setTimeout(() => {
-        setSources((prev) => prev.map((s) => (s.id === "aa" ? { ...s, status: "pulling" } : s)))
-        setOverallProgress(80)
-      }, 4500)
-
-      setTimeout(async () => {
-        const response = await fetch("/api/data-sources/account-aggregator")
-        const data = await response.json()
-
-        // AA data would be used for income verification
-        setSources((prev) => prev.map((s) => (s.id === "aa" ? { ...s, status: "complete", confidence: 92 } : s)))
+        setSources((prev) => prev.map((s) => {
+          const confidence = s.id === "digilocker" ? 98 : s.id === "ckyc" ? 95 : 92
+          return { ...s, status: "complete", confidence }
+        }))
         setOverallProgress(100)
         setIsComplete(true)
-      }, 6000)
+      }, 1000) // 1 second delay for visual effect
     }
 
     pullData()
