@@ -31,6 +31,8 @@ export default function VoiceCapturePage() {
   const [currentField, setCurrentField] = useState<string | null>(null)
   const [transcript, setTranscript] = useState("")
   const [isProcessing, setIsProcessing] = useState(false)
+  const [conversationResponse, setConversationResponse] = useState<string>("")
+  const [isWaitingForResponse, setIsWaitingForResponse] = useState(false)
 
   const { isListening, isConnected, start, stop, speak } = useVoiceAgent({
     onTranscriptDelta: ({ tokens, fieldGuess }) => {
@@ -46,6 +48,26 @@ export default function VoiceCapturePage() {
         setTranscript("")
         setCurrentField(null)
       }, 1000)
+    },
+    onConversationResponse: ({ response, extractedData, isComplete, nextPrompt }) => {
+      setConversationResponse(response)
+      setIsWaitingForResponse(true)
+      
+      // Speak the response
+      speak(response)
+      
+      // If there's a next prompt, speak it after a delay
+      if (nextPrompt && !isComplete) {
+        setTimeout(() => {
+          speak(nextPrompt)
+        }, 2000)
+      }
+      
+      // Clear the response after some time
+      setTimeout(() => {
+        setConversationResponse("")
+        setIsWaitingForResponse(false)
+      }, 5000)
     },
     onPageComplete: () => {
       setTimeout(() => {
@@ -114,16 +136,16 @@ export default function VoiceCapturePage() {
       stop()
     } else {
       await start()
-      // Provide voice guidance
+      // Provide natural voice guidance
       const missingFields = fields.filter((f) => !f.isComplete)
       if (missingFields.length > 0) {
         if (missingFields.some(f => f.id === "name")) {
-          speak("I have your first name Rajesh from your PAN card. Please provide your complete full name.")
+          speak("Hi! I can see we have your first name Rajesh from your PAN card. Could you please tell me your complete full name?")
         } else if (missingFields.some(f => f.id === "mothersMaidenName")) {
-          speak("Please provide your mother's maiden name for verification.")
+          speak("Great! Now I need your mother's maiden name for verification purposes. What was your mother's maiden name?")
         } else {
           const fieldLabels = missingFields.map((f) => f.label)
-          speak(`Please provide your ${fieldLabels.join(", ")}`)
+          speak(`I still need a few more details from you: ${fieldLabels.join(", ")}. Could you help me with that?`)
         }
       }
     }
@@ -216,7 +238,7 @@ export default function VoiceCapturePage() {
                   <CardContent className="p-4">
                     <div className="flex items-start space-x-2">
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-700 mb-1">Live Transcript:</p>
+                        <p className="text-sm font-medium text-gray-700 mb-1">You said:</p>
                         <p className="text-gray-900">{transcript}</p>
                       </div>
                       {isProcessing && (
@@ -230,13 +252,31 @@ export default function VoiceCapturePage() {
                 </Card>
               )}
 
+              {conversationResponse && (
+                <Card className="bg-blue-50 border-blue-200">
+                  <CardContent className="p-4">
+                    <div className="flex items-start space-x-2">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-blue-700 mb-1">Assistant:</p>
+                        <p className="text-blue-900">{conversationResponse}</p>
+                      </div>
+                      {isWaitingForResponse && (
+                        <div className="animate-pulse">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               <div className="text-center text-sm text-gray-500">
-                <p>Try saying:</p>
+                <p>Try saying naturally:</p>
                 <ul className="mt-2 space-y-1">
-                  <li>"My name is John Doe"</li>
+                  <li>"My full name is Rajesh Kumar Sharma"</li>
                   <li>"My mother's maiden name is Devi"</li>
-                  <li>"My PAN is ABCDE1234F"</li>
-                  <li>"I was born on March 15, 1985"</li>
+                  <li>"It's Rajesh Kumar Sharma"</li>
+                  <li>"My mom's name was Devi"</li>
                 </ul>
               </div>
             </CardContent>

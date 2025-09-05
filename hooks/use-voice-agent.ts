@@ -10,6 +10,7 @@ export interface VoiceAgentConfig {
   onFieldLock?: (data: { fieldId: string; value: string; confidence: number; source: string }) => void
   onPageComplete?: (stepId: string) => void
   onBargeIn?: () => void
+  onConversationResponse?: (data: { response: string; extractedData: any; isComplete: boolean; nextPrompt?: string }) => void
 }
 
 export function useVoiceAgent(config: VoiceAgentConfig = {}) {
@@ -17,7 +18,7 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
   const [isConnected, setIsConnected] = useState(false)
   const [transcript, setTranscript] = useState("")
 
-  const { updateProfile, updatePII, setProvenance, computeGaps, gaps } = useSessionStore()
+  const { updateProfile, updatePII, setProvenance, computeGaps, gaps, profile, pii } = useSessionStore()
 
   const wsRef = useRef<WebSocket | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -48,6 +49,39 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
       throw error
     }
   }, [])
+
+  const processConversationWithGPT = useCallback(async (transcript: string) => {
+    try {
+      const currentProfile = {
+        name: profile.name,
+        dob: profile.dob,
+        mothersMaidenName: profile.mothersMaidenName,
+        pan: pii.pan,
+      }
+
+      const response = await fetch("/api/conversation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          transcript,
+          currentProfile,
+          missingFields: gaps,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Conversation processing failed")
+      }
+
+      const result = await response.json()
+      return result
+    } catch (error) {
+      console.error("[v0] GPT conversation error:", error)
+      throw error
+    }
+  }, [profile, pii, gaps])
 
   const startRecording = useCallback(async () => {
     try {
@@ -86,9 +120,52 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
             fieldGuess: guessFieldFromText(transcribedText),
           })
 
-          processTranscript(transcribedText)
+          // Process with GPT for intelligent conversation handling
+          const gptResponse = await processConversationWithGPT(transcribedText)
+          
+          // Handle the GPT response
+          if (gptResponse.extractedData) {
+            // Update profile with extracted data
+            if (gptResponse.extractedData.name) {
+              updateProfile({ name: gptResponse.extractedData.name })
+              setProvenance("name", "Voice")
+              config.onFieldLock?.({
+                fieldId: "name",
+                value: gptResponse.extractedData.name,
+                confidence: 0.95,
+                source: "Voice",
+              })
+            }
+            
+            if (gptResponse.extractedData.mothersMaidenName) {
+              updateProfile({ mothersMaidenName: gptResponse.extractedData.mothersMaidenName })
+              setProvenance("mothersMaidenName", "Voice")
+              config.onFieldLock?.({
+                fieldId: "mothersMaidenName",
+                value: gptResponse.extractedData.mothersMaidenName,
+                confidence: 0.95,
+                source: "Voice",
+              })
+            }
+          }
+
+          // Send conversation response to the UI
+          config.onConversationResponse?.(gptResponse)
+
+          // Play confirmation sound
+          audioManager.playChime("lock")
+
+          // Check if all fields are complete
+          setTimeout(() => {
+            computeGaps()
+            const currentGaps = useSessionStore.getState().gaps
+            if (currentGaps.length === 0) {
+              audioManager.playChime("advance")
+              config.onPageComplete?.("capture")
+            }
+          }, 100)
         } catch (error) {
-          console.error("[v0] Failed to transcribe audio:", error)
+          console.error("[v0] Failed to process audio:", error)
         }
       }
 
@@ -152,94 +229,6 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
     }
   }, [])
 
-  const processTranscript = useCallback(
-    (text: string) => {
-      const lowerText = text.toLowerCase()
-
-      const panMatch = text.match(/[A-Z]{5}[0-9]{4}[A-Z]/g)
-      if (panMatch && validators.pan(panMatch[0])) {
-        updatePII({ pan: panMatch[0] })
-        setProvenance("pan", "Voice")
-        config.onFieldLock?.({
-          fieldId: "pan",
-          value: panMatch[0],
-          confidence: 0.95,
-          source: "Voice",
-        })
-        audioManager.playChime("lock")
-      }
-
-      if (lowerText.includes("my name is") || lowerText.includes("name is")) {
-        const nameMatch = text.match(/(?:my )?name is ([a-zA-Z\s]+)/i)
-        if (nameMatch && validators.name(nameMatch[1].trim())) {
-          const name = nameMatch[1].trim()
-          updateProfile({ name })
-          setProvenance("name", "Voice")
-          config.onFieldLock?.({
-            fieldId: "name",
-            value: name,
-            confidence: 0.9,
-            source: "Voice",
-          })
-          audioManager.playChime("lock")
-        }
-      }
-
-      // Handle mother's maiden name
-      if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
-        const motherNameMatch = text.match(/(?:mother'?s? (?:maiden )?name is|mother'?s? name is) ([a-zA-Z\s]+)/i)
-        if (motherNameMatch && validators.name(motherNameMatch[1].trim())) {
-          const mothersName = motherNameMatch[1].trim()
-          updateProfile({ mothersMaidenName: mothersName })
-          setProvenance("mothersMaidenName", "Voice")
-          config.onFieldLock?.({
-            fieldId: "mothersMaidenName",
-            value: mothersName,
-            confidence: 0.9,
-            source: "Voice",
-          })
-          audioManager.playChime("lock")
-        }
-      }
-
-      if (lowerText.includes("address") || lowerText.includes("live at")) {
-        const addressMatch = text.match(/(?:address is|live at) (.+?)(?:\.|$)/i)
-        if (addressMatch) {
-          const addressText = addressMatch[1].trim()
-          const pincodeMatch = addressText.match(/(\d{6})/)
-
-          if (pincodeMatch && validators.pincode(pincodeMatch[1])) {
-            const currentAddress = {
-              line1: addressText.replace(pincodeMatch[1], "").trim(),
-              city: "Unknown",
-              state: "Unknown",
-              pincode: pincodeMatch[1],
-            }
-
-            updatePII({ addresses: { current: currentAddress } })
-            setProvenance("currentAddress", "Voice")
-            config.onFieldLock?.({
-              fieldId: "currentAddress",
-              value: JSON.stringify(currentAddress),
-              confidence: 0.8,
-              source: "Voice",
-            })
-            audioManager.playChime("lock")
-          }
-        }
-      }
-
-      setTimeout(() => {
-        computeGaps()
-        const currentGaps = useSessionStore.getState().gaps
-        if (currentGaps.length === 0) {
-          audioManager.playChime("advance")
-          config.onPageComplete?.("capture")
-        }
-      }, 100)
-    },
-    [updateProfile, updatePII, setProvenance, computeGaps, config],
-  )
 
   const guessFieldFromText = (text: string): string | undefined => {
     const lowerText = text.toLowerCase()
