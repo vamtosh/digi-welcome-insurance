@@ -161,7 +161,7 @@ export default function VoiceCapturePage() {
       if (missingFields.length > 0) {
         if (missingFields.length > 1) {
           const fieldLabels = missingFields.map((f) => f.label)
-          speak(`Hi! I can see we have your first name Rajesh from your PAN card. I need a couple more details: ${fieldLabels.join(" and ")}. You can tell me both at once if you'd like.`)
+          speak(`Hi! Looks like we did not get your full name from the PAN card. I need your full name and mother's maiden name. You can tell me both at once if you'd like.`)
         } else if (missingFields.some(f => f.id === "name")) {
           speak("Hi! I can see we have your first name Rajesh from your PAN card. Could you please tell me your complete full name?")
         } else if (missingFields.some(f => f.id === "mothersMaidenName")) {
@@ -212,14 +212,21 @@ export default function VoiceCapturePage() {
               {completedCount} of {totalFields} fields complete
             </Badge>
           </div>
-          {gaps.includes("name") && (
+          {gaps.includes("name") && gaps.includes("mothersMaidenName") && (
+            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+              <p className="text-amber-800 text-sm">
+                <strong>Required:</strong> Looks like we did not get your full name from the PAN card. Please provide your full name and mother's maiden name for identity verification.
+              </p>
+            </div>
+          )}
+          {gaps.includes("name") && !gaps.includes("mothersMaidenName") && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
                 <strong>Note:</strong> We found your first name "Rajesh" from your PAN card, but we need your complete full name for verification.
               </p>
             </div>
           )}
-          {gaps.includes("mothersMaidenName") && (
+          {!gaps.includes("name") && gaps.includes("mothersMaidenName") && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
                 <strong>Required:</strong> Please provide your mother's maiden name for identity verification.
