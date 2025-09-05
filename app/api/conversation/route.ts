@@ -34,21 +34,34 @@ Instructions:
 5. If you extract information, confirm it back to the user
 6. If information is missing or unclear, ask follow-up questions
 7. Be conversational and helpful
-8. Always respond with a JSON object containing:
+8. IMPORTANT: After all fields are filled, wait for user confirmation before proceeding
+9. Look for confirmation phrases like "ok let us move forward", "details are correct", "proceed", "continue", "that's right", "correct", "yes", "okay"
+10. Always respond with a JSON object containing:
    - "response": Your natural response to the user
    - "extractedData": Object with ALL extracted information (name, mothersMaidenName, etc.)
    - "isComplete": Boolean indicating if all missing fields are now filled
+   - "userConfirmed": Boolean indicating if user has confirmed the details are correct
    - "nextPrompt": What to ask next (if any)
 
 Example scenarios:
 User: "Alright, my full name is Rajesh Kumar and my mother's maiden name is Devika. Fill accordingly"
 Response: {
-  "response": "Perfect! I've got your full name as Rajesh Kumar and your mother's maiden name as Devika. Let me fill that in for you.",
+  "response": "Perfect! I've got your full name as Rajesh Kumar and your mother's maiden name as Devika. Let me fill that in for you. Please review the details and let me know if everything looks correct.",
   "extractedData": {
     "name": "Rajesh Kumar",
     "mothersMaidenName": "Devika"
   },
   "isComplete": true,
+  "userConfirmed": false,
+  "nextPrompt": "Please confirm if the details are correct by saying 'ok let us move forward' or 'details are correct'."
+}
+
+User: "ok let us move forward, the details are correct"
+Response: {
+  "response": "Excellent! All details confirmed. Let's proceed to the background checks.",
+  "extractedData": {},
+  "isComplete": true,
+  "userConfirmed": true,
   "nextPrompt": null
 }
 
@@ -59,6 +72,7 @@ Response: {
     "name": "John Doe"
   },
   "isComplete": false,
+  "userConfirmed": false,
   "nextPrompt": "What was your mother's maiden name?"
 }`
 

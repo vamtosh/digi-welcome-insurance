@@ -10,7 +10,7 @@ export interface VoiceAgentConfig {
   onFieldLock?: (data: { fieldId: string; value: string; confidence: number; source: string }) => void
   onPageComplete?: (stepId: string) => void
   onBargeIn?: () => void
-  onConversationResponse?: (data: { response: string; extractedData: any; isComplete: boolean; nextPrompt?: string }) => void
+  onConversationResponse?: (data: { response: string; extractedData: any; isComplete: boolean; userConfirmed?: boolean; nextPrompt?: string }) => void
 }
 
 export function useVoiceAgent(config: VoiceAgentConfig = {}) {
@@ -89,6 +89,13 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
     const lowerText = transcript.toLowerCase()
     const extractedData: any = {}
     
+    // Check for confirmation phrases
+    const confirmationPhrases = [
+      "ok let us move forward", "details are correct", "proceed", "continue", 
+      "that's right", "correct", "yes", "okay", "let's go", "move forward"
+    ]
+    const isConfirmation = confirmationPhrases.some(phrase => lowerText.includes(phrase))
+    
     // Simple pattern matching as fallback
     if (lowerText.includes("name is") || lowerText.includes("full name is")) {
       const nameMatch = transcript.match(/(?:full )?name is ([a-zA-Z\s]+)/i)
@@ -110,13 +117,24 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
       (gap === "mothersMaidenName" && extractedData.mothersMaidenName)
     )
     
+    if (isConfirmation && isComplete) {
+      return {
+        response: "Excellent! All details confirmed. Let's proceed to the background checks.",
+        extractedData: {},
+        isComplete: true,
+        userConfirmed: true,
+        nextPrompt: null
+      }
+    }
+    
     return {
       response: hasExtractedData 
-        ? `I got that information. ${isComplete ? "All details captured!" : "I still need more information."}`
+        ? `I got that information. ${isComplete ? "Please review the details and confirm if everything looks correct." : "I still need more information."}`
         : "I didn't catch that clearly. Could you please repeat?",
       extractedData,
       isComplete,
-      nextPrompt: isComplete ? null : "Please provide the missing information."
+      userConfirmed: false,
+      nextPrompt: isComplete ? "Please confirm by saying 'ok let us move forward' or 'details are correct'." : "Please provide the missing information."
     }
   }, [gaps])
 
@@ -206,11 +224,11 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
           // Play confirmation sound
           audioManager.playChime("lock")
 
-          // Check if all fields are complete
+          // Check if all fields are complete AND user has confirmed
           setTimeout(() => {
             computeGaps()
             const currentGaps = useSessionStore.getState().gaps
-            if (currentGaps.length === 0) {
+            if (currentGaps.length === 0 && gptResponse.userConfirmed) {
               audioManager.playChime("advance")
               config.onPageComplete?.("capture")
             }

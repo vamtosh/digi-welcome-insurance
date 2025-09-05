@@ -49,22 +49,27 @@ export default function VoiceCapturePage() {
         setCurrentField(null)
       }, 1000)
     },
-    onConversationResponse: ({ response, extractedData, isComplete, nextPrompt }) => {
+    onConversationResponse: ({ response, extractedData, isComplete, userConfirmed, nextPrompt }) => {
       setConversationResponse(response)
       setIsWaitingForResponse(true)
       
       // Speak the response
       speak(response)
       
-      // If all fields are complete, show success message
-      if (isComplete) {
+      // If user has confirmed, show success message
+      if (isComplete && userConfirmed) {
         setTimeout(() => {
-          speak("Perfect! All your information has been captured. You can now proceed to the background checks.")
+          speak("Perfect! All your information has been confirmed. Let's proceed to the background checks.")
         }, 2000)
       } else if (nextPrompt && !isComplete) {
         // If there's a next prompt, speak it after a delay
         setTimeout(() => {
           speak(nextPrompt)
+        }, 2000)
+      } else if (isComplete && !userConfirmed) {
+        // If all fields are complete but user hasn't confirmed, ask for confirmation
+        setTimeout(() => {
+          speak("Please review the details and confirm if everything looks correct by saying 'ok let us move forward' or 'details are correct'.")
         }, 2000)
       }
       
@@ -282,6 +287,12 @@ export default function VoiceCapturePage() {
                   <li>"Alright, my full name is Rajesh Kumar and my mother's maiden name is Devika. Fill accordingly"</li>
                   <li>"It's Rajesh Kumar Sharma and my mom's name was Devi"</li>
                   <li>"My name is Rajesh Kumar Sharma and mother's maiden name is Devika"</li>
+                </ul>
+                <p className="mt-3 text-xs text-gray-400">After providing details, say:</p>
+                <ul className="mt-1 space-y-1 text-xs text-gray-400">
+                  <li>"Ok let us move forward, the details are correct"</li>
+                  <li>"Details are correct, proceed"</li>
+                  <li>"That's right, continue"</li>
                 </ul>
               </div>
             </CardContent>
