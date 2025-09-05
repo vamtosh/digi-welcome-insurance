@@ -28,7 +28,7 @@ export default function ConsentPage() {
   useEffect(() => {
     // Speak the initial message without starting recording
     voiceAgent.speak(
-      "I need your consent to fetch your details from trusted sources. Please say 'I consent' or click the button below.",
+      "Good afternoon Rajesh. I'll get your card ready. Shall I fetch your details for you? Please say 'I consent' or click the button below.",
     )
 
     return () => {
@@ -57,13 +57,13 @@ export default function ConsentPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <Card className="w-full max-w-lg shadow-xl border-0 bg-white/80 backdrop-blur-sm">
         <CardHeader className="text-center space-y-4">
-          <div className="w-16 h-16 mx-auto bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center">
-            <Shield className="w-8 h-8 text-white" />
+          <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full flex items-center justify-center">
+            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
+              <div className="w-6 h-6 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full"></div>
+            </div>
           </div>
-          <CardTitle className="text-2xl font-semibold text-gray-900">Trusted Data Pulls</CardTitle>
-          <p className="text-gray-600 text-balance">
-            We'll securely fetch your information from verified sources to speed up your application.
-          </p>
+          <CardTitle className="text-2xl font-semibold text-gray-900">Good afternoon Rajesh</CardTitle>
+          <p className="text-gray-600 text-balance">I'll get your card ready. Shall I fetch your details for you?</p>
         </CardHeader>
 
         <CardContent className="space-y-6">
@@ -158,9 +158,9 @@ export default function ConsentPage() {
           <Button
             onClick={handleConsent}
             disabled={isProcessing || hasGivenConsent}
-            className="w-full h-12 text-lg font-medium !bg-gradient-to-r !from-green-600 !to-emerald-600 hover:from-green-700 hover:to-emerald-700 disabled:opacity-50 !text-white"
+            className="w-full h-12 text-lg font-medium !bg-gradient-to-r !from-blue-600 !to-indigo-600 hover:!from-blue-700 hover:!to-indigo-700 disabled:opacity-50 !text-white"
           >
-            {isProcessing ? "Processing..." : hasGivenConsent ? "Consent Given ✓" : "I Consent"}
+            {isProcessing ? "Processing..." : hasGivenConsent ? "Consent Given ✓" : "Yes, continue"}
           </Button>
 
           <p className="text-xs text-gray-500 text-center">
