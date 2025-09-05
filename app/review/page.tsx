@@ -74,48 +74,52 @@ export default function ReviewPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-4xl mx-auto pt-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Review Your Application</h1>
-          <p className="text-gray-600 text-lg">Please review all information before submitting your application</p>
+      <div className="max-w-6xl mx-auto pt-8">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Make Sure Everything Looks Right</h1>
+          <p className="text-gray-600 text-lg max-w-2xl mx-auto leading-relaxed">
+            I've compiled your details from various sources. Take a moment to review everything before submitting your application.
+          </p>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Main Review Content */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-8">
             {/* Personal Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <User className="h-5 w-5" />
+            <Card className="shadow-sm border-0 bg-white/80 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center space-x-3 text-xl">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <User className="h-5 w-5 text-blue-600" />
+                  </div>
                   <span>Personal Information</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label className="text-sm font-medium text-gray-700">Full Name</Label>
-                    <div className="flex items-center justify-between mt-1">
-                      <p className="text-gray-900">{profile.name}</p>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Full Name</Label>
+                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <p className="text-gray-900 font-medium">{profile.name}</p>
                       <Badge variant="outline" className={getProvenanceColor(provenance.name || "")}>
                         {provenance.name}
                       </Badge>
                     </div>
                   </div>
-                  <div>
-                    <Label className="text-sm font-medium text-gray-700">Date of Birth</Label>
-                    <div className="flex items-center justify-between mt-1">
-                      <p className="text-gray-900">{profile.dob}</p>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Date of Birth</Label>
+                    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                      <p className="text-gray-900 font-medium">{profile.dob}</p>
                       <Badge variant="outline" className={getProvenanceColor(provenance.dob || "")}>
                         {provenance.dob}
                       </Badge>
                     </div>
                   </div>
                 </div>
-                <div>
-                  <Label className="text-sm font-medium text-gray-700">PAN Number</Label>
-                  <div className="flex items-center justify-between mt-1">
-                    <p className="text-gray-900 font-mono">{pii.pan}</p>
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">PAN Number</Label>
+                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <p className="text-gray-900 font-mono font-medium text-lg">{pii.pan}</p>
                     <Badge variant="outline" className={getProvenanceColor(provenance.pan || "")}>
                       {provenance.pan}
                     </Badge>
@@ -125,21 +129,23 @@ export default function ReviewPage() {
             </Card>
 
             {/* Address Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <MapPin className="h-5 w-5" />
+            <Card className="shadow-sm border-0 bg-white/80 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center space-x-3 text-xl">
+                  <div className="p-2 bg-green-100 rounded-lg">
+                    <MapPin className="h-5 w-5 text-green-600" />
+                  </div>
                   <span>Address Information</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700">Current Address</Label>
-                  <div className="flex items-start justify-between mt-1">
-                    <div className="text-gray-900">
-                      <p>{pii.addresses.current?.line1}</p>
-                      {pii.addresses.current?.line2 && <p>{pii.addresses.current.line2}</p>}
-                      <p>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Current Address</Label>
+                  <div className="flex items-start justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="text-gray-900 space-y-1">
+                      <p className="font-medium">{pii.addresses.current?.line1}</p>
+                      {pii.addresses.current?.line2 && <p className="text-gray-600">{pii.addresses.current.line2}</p>}
+                      <p className="text-gray-600">
                         {pii.addresses.current?.city}, {pii.addresses.current?.state} - {pii.addresses.current?.pincode}
                       </p>
                     </div>
@@ -149,13 +155,13 @@ export default function ReviewPage() {
                   </div>
                 </div>
                 {pii.addresses.permanent && (
-                  <div>
-                    <Label className="text-sm font-medium text-gray-700">Permanent Address</Label>
-                    <div className="flex items-start justify-between mt-1">
-                      <div className="text-gray-900">
-                        <p>{pii.addresses.permanent.line1}</p>
-                        {pii.addresses.permanent.line2 && <p>{pii.addresses.permanent.line2}</p>}
-                        <p>
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Permanent Address</Label>
+                    <div className="flex items-start justify-between p-4 bg-gray-50 rounded-lg">
+                      <div className="text-gray-900 space-y-1">
+                        <p className="font-medium">{pii.addresses.permanent.line1}</p>
+                        {pii.addresses.permanent.line2 && <p className="text-gray-600">{pii.addresses.permanent.line2}</p>}
+                        <p className="text-gray-600">
                           {pii.addresses.permanent.city}, {pii.addresses.permanent.state} -{" "}
                           {pii.addresses.permanent.pincode}
                         </p>
@@ -170,40 +176,50 @@ export default function ReviewPage() {
             </Card>
 
             {/* Verification Results */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Shield className="h-5 w-5" />
+            <Card className="shadow-sm border-0 bg-white/80 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center space-x-3 text-xl">
+                  <div className="p-2 bg-purple-100 rounded-lg">
+                    <Shield className="h-5 w-5 text-purple-600" />
+                  </div>
                   <span>Verification Results</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center space-x-3">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="flex items-center space-x-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-green-600" />
+                    </div>
                     <div>
-                      <p className="font-medium">PAN Verified</p>
+                      <p className="font-semibold text-gray-900">PAN Verified</p>
                       <p className="text-sm text-gray-600">Identity confirmed</p>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-3">
-                    <TrendingUp className="h-5 w-5 text-green-500" />
+                  <div className="flex items-center space-x-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <TrendingUp className="h-5 w-5 text-green-600" />
+                    </div>
                     <div>
-                      <p className="font-medium">Credit Score: {checks.cibil.score}</p>
+                      <p className="font-semibold text-gray-900">Credit Score: {checks.cibil.score}</p>
                       <p className="text-sm text-gray-600">{checks.cibil.band} rating</p>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-3">
-                    <Shield className="h-5 w-5 text-green-500" />
+                  <div className="flex items-center space-x-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Shield className="h-5 w-5 text-green-600" />
+                    </div>
                     <div>
-                      <p className="font-medium">Clean Record</p>
+                      <p className="font-semibold text-gray-900">Clean Record</p>
                       <p className="text-sm text-gray-600">No adverse findings</p>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-3">
-                    <MapPin className="h-5 w-5 text-green-500" />
+                  <div className="flex items-center space-x-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <MapPin className="h-5 w-5 text-green-600" />
+                    </div>
                     <div>
-                      <p className="font-medium">Address Verified</p>
+                      <p className="font-semibold text-gray-900">Address Verified</p>
                       <p className="text-sm text-gray-600">Location confirmed</p>
                     </div>
                   </div>
@@ -214,20 +230,31 @@ export default function ReviewPage() {
 
           {/* Submission Panel */}
           <div className="lg:col-span-1">
-            <Card className="sticky top-8">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Phone className="h-5 w-5" />
+            <Card className="sticky top-8 shadow-lg border-0 bg-white/90 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center space-x-3 text-xl">
+                  <div className="p-2 bg-orange-100 rounded-lg">
+                    <Phone className="h-5 w-5 text-orange-600" />
+                  </div>
                   <span>Submit Application</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-sm text-gray-600">
-                  <p className="mb-2">By submitting this application, you confirm that:</p>
-                  <ul className="space-y-1 text-xs">
-                    <li>• All information provided is accurate</li>
-                    <li>• You consent to credit checks</li>
-                    <li>• You agree to terms and conditions</li>
+              <CardContent className="space-y-6">
+                <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <p className="text-sm font-medium text-blue-900 mb-3">By submitting this application, you confirm that:</p>
+                  <ul className="space-y-2 text-sm text-blue-800">
+                    <li className="flex items-center space-x-2">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full"></div>
+                      <span>All information provided is accurate</span>
+                    </li>
+                    <li className="flex items-center space-x-2">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full"></div>
+                      <span>You consent to credit checks</span>
+                    </li>
+                    <li className="flex items-center space-x-2">
+                      <div className="w-1.5 h-1.5 bg-blue-600 rounded-full"></div>
+                      <span>You agree to terms and conditions</span>
+                    </li>
                   </ul>
                 </div>
 
@@ -235,37 +262,37 @@ export default function ReviewPage() {
                   <Button
                     onClick={handleSendOtp}
                     disabled={isSubmitting}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
+                    className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg"
                   >
                     {isSubmitting ? "Sending OTP..." : "Send OTP to Verify"}
                   </Button>
                 ) : (
-                  <div className="space-y-3">
-                    <div>
-                      <Label className="text-sm font-medium">Enter 6-digit OTP</Label>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-gray-700">Enter 6-digit OTP</Label>
                       <Input
                         type="text"
                         placeholder="000000"
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        className="text-center text-lg tracking-widest font-mono mt-1"
+                        className="text-center text-xl tracking-widest font-mono h-12 border-2 focus:border-blue-500"
                         maxLength={6}
                       />
-                      <p className="text-xs text-gray-500 mt-1">OTP sent to your registered mobile number</p>
+                      <p className="text-xs text-gray-500 text-center">OTP sent to your registered mobile number</p>
                     </div>
                     <Button
                       onClick={handleVerifyOtp}
                       disabled={otpCode.length !== 6 || isSubmitting}
-                      className="w-full bg-green-600 hover:bg-green-700"
+                      className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg"
                     >
                       {isSubmitting ? "Verifying..." : "Verify & Submit"}
                     </Button>
                   </div>
                 )}
 
-                <div className="text-center text-xs text-gray-500">
-                  <Shield className="h-3 w-3 inline mr-1" />
-                  Secured with 256-bit encryption
+                <div className="flex items-center justify-center space-x-2 text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+                  <Shield className="h-4 w-4 text-gray-400" />
+                  <span>Secured with 256-bit encryption</span>
                 </div>
               </CardContent>
             </Card>
