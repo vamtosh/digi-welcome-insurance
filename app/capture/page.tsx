@@ -65,18 +65,10 @@ export default function VoiceCapturePage() {
       {
         id: "name",
         label: "Full Name",
-        value: profile.name || (profile.firstName && profile.lastName ? `${profile.firstName} ${profile.lastName}` : ""),
+        value: profile.name || "",
         source: provenance.name,
-        isComplete: !gaps.includes("name") && !gaps.includes("lastName"),
+        isComplete: !gaps.includes("name"),
         icon: <User className="h-4 w-4" />,
-      },
-      {
-        id: "lastName",
-        label: "Last Name / Surname",
-        value: profile.lastName || "",
-        source: provenance.lastName,
-        isComplete: !gaps.includes("lastName"),
-        icon: <UserCheck className="h-4 w-4" />,
       },
       {
         id: "mothersMaidenName",
@@ -125,8 +117,8 @@ export default function VoiceCapturePage() {
       // Provide voice guidance
       const missingFields = fields.filter((f) => !f.isComplete)
       if (missingFields.length > 0) {
-        if (missingFields.some(f => f.id === "lastName")) {
-          speak("I have your first name Rajesh from your PAN card. Please provide your last name or surname.")
+        if (missingFields.some(f => f.id === "name")) {
+          speak("I have your first name Rajesh from your PAN card. Please provide your complete full name.")
         } else if (missingFields.some(f => f.id === "mothersMaidenName")) {
           speak("Please provide your mother's maiden name for verification.")
         } else {
@@ -142,10 +134,6 @@ export default function VoiceCapturePage() {
       case "name":
         updateProfile({ name: value })
         setProvenance("name", "Voice")
-        break
-      case "lastName":
-        updateProfile({ lastName: value })
-        setProvenance("lastName", "Voice")
         break
       case "mothersMaidenName":
         updateProfile({ mothersMaidenName: value })
@@ -182,10 +170,10 @@ export default function VoiceCapturePage() {
               {completedCount} of {totalFields} fields complete
             </Badge>
           </div>
-          {gaps.includes("lastName") && (
+          {gaps.includes("name") && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
-                <strong>Note:</strong> We found your first name "Rajesh" from your PAN card, but we need your last name/surname for verification.
+                <strong>Note:</strong> We found your first name "Rajesh" from your PAN card, but we need your complete full name for verification.
               </p>
             </div>
           )}
@@ -246,7 +234,6 @@ export default function VoiceCapturePage() {
                 <p>Try saying:</p>
                 <ul className="mt-2 space-y-1">
                   <li>"My name is John Doe"</li>
-                  <li>"My last name is Sharma"</li>
                   <li>"My mother's maiden name is Devi"</li>
                   <li>"My PAN is ABCDE1234F"</li>
                   <li>"I was born on March 15, 1985"</li>

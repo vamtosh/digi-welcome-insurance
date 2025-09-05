@@ -26,8 +26,7 @@ export default function ConsentPage() {
   })
 
   useEffect(() => {
-    // Auto-start voice listening when component mounts
-    voiceAgent.start()
+    // Speak the initial message without starting recording
     voiceAgent.speak(
       "I need your consent to fetch your details from trusted sources. Please say 'I consent' or click the button below.",
     )
@@ -114,19 +113,45 @@ export default function ConsentPage() {
             </div>
           </div>
 
-          {/* Voice Indicator */}
-          <div className="flex items-center justify-center space-x-3 py-2">
-            <div
-              className={`w-3 h-3 rounded-full ${voiceAgent.isListening ? "bg-green-500 animate-pulse" : "bg-gray-300"}`}
-            />
-            <span className="text-sm text-gray-600">
-              {voiceAgent.isListening ? "Listening for your consent..." : "Voice ready"}
-            </span>
-            {voiceAgent.isListening ? (
-              <Mic className="w-4 h-4 text-green-600" />
-            ) : (
-              <MicOff className="w-4 h-4 text-gray-400" />
-            )}
+          {/* Voice Controls */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-center space-x-3 py-2">
+              <div
+                className={`w-3 h-3 rounded-full ${voiceAgent.isListening ? "bg-green-500 animate-pulse" : "bg-gray-300"}`}
+              />
+              <span className="text-sm text-gray-600">
+                {voiceAgent.isListening ? "Listening for your consent..." : "Voice ready"}
+              </span>
+              {voiceAgent.isListening ? (
+                <Mic className="w-4 h-4 text-green-600" />
+              ) : (
+                <MicOff className="w-4 h-4 text-gray-400" />
+              )}
+            </div>
+            
+            <Button
+              onClick={() => {
+                if (voiceAgent.isListening) {
+                  voiceAgent.stop()
+                } else {
+                  voiceAgent.start()
+                }
+              }}
+              variant="outline"
+              className="w-full"
+            >
+              {voiceAgent.isListening ? (
+                <>
+                  <MicOff className="w-4 h-4 mr-2" />
+                  Stop Listening
+                </>
+              ) : (
+                <>
+                  <Mic className="w-4 h-4 mr-2" />
+                  Start Voice Consent
+                </>
+              )}
+            </Button>
           </div>
 
           {/* Consent Button */}

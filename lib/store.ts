@@ -19,8 +19,6 @@ export interface PII {
 
 export interface Profile {
   name?: string
-  firstName?: string
-  lastName?: string
   dob?: string
   mothersMaidenName?: string
 }
@@ -115,16 +113,7 @@ export const useSessionStore = create<SessionState & SessionActions>()(
         const required = ["name", "dob", "pan", "currentAddress", "mothersMaidenName"]
         const gaps: string[] = []
 
-        // Check if we have a complete name (either full name or first+last name)
-        const hasCompleteName = profile.name || (profile.firstName && profile.lastName)
-        if (!hasCompleteName) {
-          if (profile.firstName && !profile.lastName) {
-            gaps.push("lastName")
-          } else {
-            gaps.push("name")
-          }
-        }
-        
+        if (!profile.name) gaps.push("name")
         if (!profile.dob) gaps.push("dob")
         if (!pii.pan) gaps.push("pan")
         if (!profile.mothersMaidenName) gaps.push("mothersMaidenName")

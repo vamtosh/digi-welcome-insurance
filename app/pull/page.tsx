@@ -70,9 +70,9 @@ export default function DataPullPage() {
         const data = await response.json()
 
         // Simulate incomplete data scenario - only first name available
-        updateProfile({ firstName: data.firstName, dob: data.dob })
+        updateProfile({ name: data.firstName, dob: data.dob })
         updatePII({ pan: data.pan })
-        setProvenance("firstName", "DigiLocker")
+        setProvenance("name", "DigiLocker")
         setProvenance("dob", "DigiLocker")
         setProvenance("pan", "DigiLocker")
 
