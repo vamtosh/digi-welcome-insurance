@@ -62,28 +62,50 @@ Response: {
   "nextPrompt": "What was your mother's maiden name?"
 }`
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: systemPrompt,
+    // Add retry logic for API calls
+    let response
+    let retryCount = 0
+    const maxRetries = 3
+    
+    while (retryCount < maxRetries) {
+      try {
+        response = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
           },
-          {
-            role: "user",
-            content: transcript,
-          },
-        ],
-        temperature: 0.7,
-        max_tokens: 500,
-      }),
-    })
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [
+              {
+                role: "system",
+                content: systemPrompt,
+              },
+              {
+                role: "user",
+                content: transcript,
+              },
+            ],
+            temperature: 0.7,
+            max_tokens: 500,
+          }),
+          // Increase timeout to 30 seconds
+          signal: AbortSignal.timeout(30000),
+        })
+        break // Success, exit retry loop
+      } catch (error) {
+        retryCount++
+        console.error(`[v0] GPT API attempt ${retryCount} failed:`, error)
+        
+        if (retryCount >= maxRetries) {
+          throw error // Re-throw if all retries exhausted
+        }
+        
+        // Wait before retrying (exponential backoff)
+        await new Promise(resolve => setTimeout(resolve, 1000 * retryCount))
+      }
+    }
 
     if (!response.ok) {
       const error = await response.text()

@@ -26,13 +26,35 @@ export async function POST(request: NextRequest) {
     whisperFormData.append("response_format", "json")
     whisperFormData.append("language", "en")
 
-    const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: whisperFormData,
-    })
+    // Add retry logic for API calls
+    let response
+    let retryCount = 0
+    const maxRetries = 3
+    
+    while (retryCount < maxRetries) {
+      try {
+        response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: whisperFormData,
+          // Increase timeout to 30 seconds
+          signal: AbortSignal.timeout(30000),
+        })
+        break // Success, exit retry loop
+      } catch (error) {
+        retryCount++
+        console.error(`[v0] Whisper API attempt ${retryCount} failed:`, error)
+        
+        if (retryCount >= maxRetries) {
+          throw error // Re-throw if all retries exhausted
+        }
+        
+        // Wait before retrying (exponential backoff)
+        await new Promise(resolve => setTimeout(resolve, 1000 * retryCount))
+      }
+    }
 
     if (!response.ok) {
       const error = await response.text()

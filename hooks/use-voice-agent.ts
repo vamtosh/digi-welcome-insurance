@@ -79,9 +79,46 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
       return result
     } catch (error) {
       console.error("[v0] GPT conversation error:", error)
-      throw error
+      
+      // Fallback to simple pattern matching if GPT fails
+      return fallbackPatternMatching(transcript)
     }
   }, [profile, pii, gaps])
+
+  const fallbackPatternMatching = useCallback((transcript: string) => {
+    const lowerText = transcript.toLowerCase()
+    const extractedData: any = {}
+    
+    // Simple pattern matching as fallback
+    if (lowerText.includes("name is") || lowerText.includes("full name is")) {
+      const nameMatch = transcript.match(/(?:full )?name is ([a-zA-Z\s]+)/i)
+      if (nameMatch) {
+        extractedData.name = nameMatch[1].trim()
+      }
+    }
+    
+    if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
+      const motherMatch = transcript.match(/(?:mother'?s? (?:maiden )?name is|mother'?s? name is) ([a-zA-Z\s]+)/i)
+      if (motherMatch) {
+        extractedData.mothersMaidenName = motherMatch[1].trim()
+      }
+    }
+    
+    const hasExtractedData = Object.keys(extractedData).length > 0
+    const isComplete = gaps.every(gap => 
+      (gap === "name" && extractedData.name) || 
+      (gap === "mothersMaidenName" && extractedData.mothersMaidenName)
+    )
+    
+    return {
+      response: hasExtractedData 
+        ? `I got that information. ${isComplete ? "All details captured!" : "I still need more information."}`
+        : "I didn't catch that clearly. Could you please repeat?",
+      extractedData,
+      isComplete,
+      nextPrompt: isComplete ? null : "Please provide the missing information."
+    }
+  }, [gaps])
 
   const startRecording = useCallback(async () => {
     try {
@@ -180,6 +217,24 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
           }, 100)
         } catch (error) {
           console.error("[v0] Failed to process audio:", error)
+          
+          // Provide user feedback for API errors
+          const errorMessage = error instanceof Error ? error.message : "Unknown error"
+          if (errorMessage.includes("timeout") || errorMessage.includes("fetch failed")) {
+            config.onConversationResponse?.({
+              response: "I'm having trouble connecting to the server. Please try again in a moment.",
+              extractedData: {},
+              isComplete: false,
+              nextPrompt: "Could you please repeat what you said?"
+            })
+          } else {
+            config.onConversationResponse?.({
+              response: "I had trouble processing that. Could you please try again?",
+              extractedData: {},
+              isComplete: false,
+              nextPrompt: "Please repeat your information."
+            })
+          }
         }
       }
 
