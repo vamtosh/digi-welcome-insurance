@@ -71,13 +71,22 @@ export default function SuccessPage() {
 
       <div className="max-w-2xl mx-auto pt-16">
         <div className="text-center mb-8">
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-teal-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">TA</span>
+            </div>
+            <div className="text-left">
+              <h1 className="text-xl font-bold text-gray-900">TATA AIG</h1>
+              <p className="text-xs text-gray-600">WITH YOU ALWAYS</p>
+            </div>
+          </div>
           <div className="relative">
             <CheckCircle className="h-24 w-24 text-green-500 mx-auto mb-6 animate-pulse" />
             <div className="absolute inset-0 bg-green-200 rounded-full animate-ping opacity-25" />
           </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Application Submitted!</h1>
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">Application Submitted!</h2>
           <p className="text-xl text-gray-600 mb-2">
-            Thank you, {profile.name}! Your credit card application has been successfully submitted.
+            Thank you, {profile.name}! Your health insurance application has been successfully submitted.
           </p>
           <p className="text-lg text-gray-500">
             Application ID: <span className="font-mono font-semibold text-gray-900">{applicationId}</span>

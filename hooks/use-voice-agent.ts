@@ -18,7 +18,23 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
   const [isConnected, setIsConnected] = useState(false)
   const [transcript, setTranscript] = useState("")
 
-  const { updateProfile, updatePII, setProvenance, computeGaps, gaps, profile, pii } = useSessionStore()
+  const { 
+    updateProfile, 
+    updatePII, 
+    updateEmployment, 
+    updatePolicy, 
+    updateMedical, 
+    updatePreviousInsurance,
+    setProvenance, 
+    computeGaps, 
+    gaps, 
+    profile, 
+    pii, 
+    employment, 
+    policy, 
+    medical, 
+    previousInsurance 
+  } = useSessionStore()
 
   const wsRef = useRef<WebSocket | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
@@ -52,11 +68,47 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
 
   const processConversationWithGPT = useCallback(async (transcript: string) => {
     try {
-      const currentProfile = {
-        name: profile.name,
-        dob: profile.dob,
-        mothersMaidenName: profile.mothersMaidenName,
-        pan: pii.pan,
+      const currentData = {
+        profile: {
+          name: profile.name,
+          dob: profile.dob,
+          gender: profile.gender,
+          maritalStatus: profile.maritalStatus,
+          nationality: profile.nationality,
+          mothersMaidenName: profile.mothersMaidenName,
+        },
+        pii: {
+          pan: pii.pan,
+          aadhaar: pii.aadhaar,
+          phone: pii.contact.phone,
+          email: pii.contact.email,
+        },
+        employment: {
+          occupation: employment.occupation,
+          employerName: employment.employerName,
+          annualIncome: employment.annualIncome,
+        },
+        policy: {
+          policyType: policy.policyType,
+          sumInsured: policy.sumInsured,
+          policyTerm: policy.policyTerm,
+          nominee: policy.nominee,
+        },
+        medical: {
+          height: medical.height,
+          weight: medical.weight,
+          lifestyle: medical.lifestyle,
+          existingConditions: medical.existingConditions,
+          pastMedicalHistory: medical.pastMedicalHistory,
+          familyMedicalHistory: medical.familyMedicalHistory,
+          currentMedications: medical.currentMedications,
+        },
+        previousInsurance: {
+          hasExistingCoverage: previousInsurance.hasExistingCoverage,
+          existingPolicyDetails: previousInsurance.existingPolicyDetails,
+          portingFromAnotherInsurer: previousInsurance.portingFromAnotherInsurer,
+          previousInsurer: previousInsurance.previousInsurer,
+        },
       }
 
       const response = await fetch("/api/conversation", {
@@ -66,7 +118,7 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
         },
         body: JSON.stringify({
           transcript,
-          currentProfile,
+          currentData,
           missingFields: gaps,
         }),
       })
@@ -83,7 +135,7 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
       // Fallback to simple pattern matching if GPT fails
       return fallbackPatternMatching(transcript)
     }
-  }, [profile, pii, gaps])
+  }, [profile, pii, employment, policy, medical, previousInsurance, gaps])
 
   const fallbackPatternMatching = useCallback((transcript: string) => {
     const lowerText = transcript.toLowerCase()
@@ -96,26 +148,34 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
     ]
     const isConfirmation = confirmationPhrases.some(phrase => lowerText.includes(phrase))
     
-    // Simple pattern matching as fallback
-    if (lowerText.includes("name is") || lowerText.includes("full name is")) {
-      const nameMatch = transcript.match(/(?:full )?name is ([a-zA-Z\s]+)/i)
-      if (nameMatch) {
-        extractedData.name = nameMatch[1].trim()
-      }
-    }
-    
+    // Enhanced pattern matching for health insurance fields
     if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
       const motherMatch = transcript.match(/(?:mother'?s? (?:maiden )?name is|mother'?s? name is) ([a-zA-Z\s]+)/i)
       if (motherMatch) {
-        extractedData.mothersMaidenName = motherMatch[1].trim()
+        extractedData.profile = { mothersMaidenName: motherMatch[1].trim() }
       }
     }
     
+    if (lowerText.includes("nominee") && lowerText.includes("name")) {
+      const nomineeMatch = transcript.match(/(?:nominee name is|nominee is) ([a-zA-Z\s]+)/i)
+      if (nomineeMatch) {
+        extractedData.policy = { 
+          nominee: { name: nomineeMatch[1].trim() }
+        }
+      }
+    }
+    
+    // Check if we extracted the missing fields
     const hasExtractedData = Object.keys(extractedData).length > 0
-    const isComplete = gaps.every(gap => 
-      (gap === "name" && extractedData.name) || 
-      (gap === "mothersMaidenName" && extractedData.mothersMaidenName)
+    const extractedMothersName = extractedData.profile?.mothersMaidenName
+    const extractedNomineeName = extractedData.policy?.nominee?.name
+    
+    // Check if all gaps are now filled
+    const remainingGaps = gaps.filter(gap => 
+      !(gap === "mothersMaidenName" && extractedMothersName) &&
+      !(gap === "nomineeName" && extractedNomineeName)
     )
+    const isComplete = remainingGaps.length === 0
     
     if (isConfirmation && isComplete) {
       return {
@@ -127,14 +187,32 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
       }
     }
     
+    if (hasExtractedData) {
+      let response = "Great! I've captured that information. "
+      if (extractedMothersName) response += `I got your mother's maiden name as ${extractedMothersName}. `
+      if (extractedNomineeName) response += `I got your nominee name as ${extractedNomineeName}. `
+      
+      if (isComplete) {
+        response += "All required information is now complete. Please confirm by saying 'ok let us move forward' or 'details are correct'."
+      } else {
+        response += "I still need some more information to complete your application."
+      }
+      
+      return {
+        response,
+        extractedData,
+        isComplete,
+        userConfirmed: false,
+        nextPrompt: isComplete ? "Please confirm by saying 'ok let us move forward' or 'details are correct'." : "Please provide the remaining missing information."
+      }
+    }
+    
     return {
-      response: hasExtractedData 
-        ? `I got that information. ${isComplete ? "Please review the details and confirm if everything looks correct." : "I still need more information."}`
-        : "I didn't catch that clearly. Could you please repeat?",
-      extractedData,
-      isComplete,
+      response: "I didn't catch that clearly. Could you please repeat?",
+      extractedData: {},
+      isComplete: false,
       userConfirmed: false,
-      nextPrompt: isComplete ? "Please confirm by saying 'ok let us move forward' or 'details are correct'." : "Please provide the missing information."
+      nextPrompt: "Please provide the missing information."
     }
   }, [gaps])
 
@@ -181,35 +259,94 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
           // Handle the GPT response - update all extracted fields at once
           if (gptResponse.extractedData) {
             const extractedData = gptResponse.extractedData
-            const profileUpdates: any = {}
             const provenanceUpdates: any = {}
             
-            // Collect all updates
-            if (extractedData.name) {
-              profileUpdates.name = extractedData.name
-              provenanceUpdates.name = "Voice"
-              config.onFieldLock?.({
-                fieldId: "name",
-                value: extractedData.name,
-                confidence: 0.95,
-                source: "Voice",
+            console.log("[v0] Extracted data:", extractedData)
+            
+            // Update Profile data
+            if (extractedData.profile) {
+              console.log("[v0] Updating profile:", extractedData.profile)
+              updateProfile(extractedData.profile)
+              Object.keys(extractedData.profile).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.profile[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
               })
             }
             
-            if (extractedData.mothersMaidenName) {
-              profileUpdates.mothersMaidenName = extractedData.mothersMaidenName
-              provenanceUpdates.mothersMaidenName = "Voice"
-              config.onFieldLock?.({
-                fieldId: "mothersMaidenName",
-                value: extractedData.mothersMaidenName,
-                confidence: 0.95,
-                source: "Voice",
+            // Update PII data
+            if (extractedData.pii) {
+              updatePII(extractedData.pii)
+              Object.keys(extractedData.pii).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.pii[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
               })
             }
             
-            // Update profile with all changes at once
-            if (Object.keys(profileUpdates).length > 0) {
-              updateProfile(profileUpdates)
+            // Update Employment data
+            if (extractedData.employment) {
+              updateEmployment(extractedData.employment)
+              Object.keys(extractedData.employment).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.employment[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
+              })
+            }
+            
+            // Update Policy data
+            if (extractedData.policy) {
+              console.log("[v0] Updating policy:", extractedData.policy)
+              updatePolicy(extractedData.policy)
+              Object.keys(extractedData.policy).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.policy[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
+              })
+            }
+            
+            // Update Medical data
+            if (extractedData.medical) {
+              updateMedical(extractedData.medical)
+              Object.keys(extractedData.medical).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.medical[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
+              })
+            }
+            
+            // Update Previous Insurance data
+            if (extractedData.previousInsurance) {
+              updatePreviousInsurance(extractedData.previousInsurance)
+              Object.keys(extractedData.previousInsurance).forEach(field => {
+                provenanceUpdates[field] = "Voice"
+                config.onFieldLock?.({
+                  fieldId: field,
+                  value: extractedData.previousInsurance[field],
+                  confidence: 0.95,
+                  source: "Voice",
+                })
+              })
             }
             
             // Update provenance for all fields
@@ -321,20 +458,83 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
   const guessFieldFromText = (text: string): string | undefined => {
     const lowerText = text.toLowerCase()
 
-    if (lowerText.includes("pan") || /[A-Z]{5}[0-9]{4}[A-Z]/.test(text)) {
-      return "pan"
+    // Personal Information
+    if (lowerText.includes("name") && !lowerText.includes("mother")) {
+      return "name"
     }
     if (lowerText.includes("mother") && (lowerText.includes("maiden") || lowerText.includes("name"))) {
       return "mothersMaidenName"
     }
-    if (lowerText.includes("name")) {
-      return "name"
+    if (lowerText.includes("date") || lowerText.includes("birth") || lowerText.includes("dob")) {
+      return "dob"
+    }
+    if (lowerText.includes("gender") || lowerText.includes("male") || lowerText.includes("female")) {
+      return "gender"
+    }
+    if (lowerText.includes("married") || lowerText.includes("single") || lowerText.includes("marital")) {
+      return "maritalStatus"
+    }
+    if (lowerText.includes("nationality") || lowerText.includes("citizen")) {
+      return "nationality"
+    }
+
+    // Contact & Identity
+    if (lowerText.includes("pan") || /[A-Z]{5}[0-9]{4}[A-Z]/.test(text)) {
+      return "pan"
+    }
+    if (lowerText.includes("aadhaar") || lowerText.includes("aadhar")) {
+      return "aadhaar"
+    }
+    if (lowerText.includes("phone") || lowerText.includes("mobile") || lowerText.includes("number")) {
+      return "phone"
+    }
+    if (lowerText.includes("email") || lowerText.includes("@")) {
+      return "email"
     }
     if (lowerText.includes("address") || lowerText.includes("live")) {
       return "address"
     }
-    if (lowerText.includes("date") || lowerText.includes("birth") || lowerText.includes("dob")) {
-      return "dob"
+
+    // Employment
+    if (lowerText.includes("occupation") || lowerText.includes("job") || lowerText.includes("work")) {
+      return "occupation"
+    }
+    if (lowerText.includes("employer") || lowerText.includes("company")) {
+      return "employerName"
+    }
+    if (lowerText.includes("income") || lowerText.includes("salary")) {
+      return "annualIncome"
+    }
+
+    // Policy Details
+    if (lowerText.includes("policy") || lowerText.includes("coverage")) {
+      return "policyType"
+    }
+    if (lowerText.includes("sum insured") || lowerText.includes("coverage amount")) {
+      return "sumInsured"
+    }
+    if (lowerText.includes("nominee")) {
+      return "nominee"
+    }
+
+    // Medical Information
+    if (lowerText.includes("height")) {
+      return "height"
+    }
+    if (lowerText.includes("weight")) {
+      return "weight"
+    }
+    if (lowerText.includes("smoking") || lowerText.includes("smoke")) {
+      return "smoking"
+    }
+    if (lowerText.includes("alcohol") || lowerText.includes("drinking")) {
+      return "alcohol"
+    }
+    if (lowerText.includes("exercise") || lowerText.includes("fitness")) {
+      return "exercise"
+    }
+    if (lowerText.includes("medical") || lowerText.includes("condition") || lowerText.includes("disease")) {
+      return "medicalConditions"
     }
 
     return undefined

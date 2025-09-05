@@ -123,3 +123,21 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* TATA AIG Brand Colors */
+:root {
+  --tata-aig-blue: #1e40af;
+  --tata-aig-teal: #0d9488;
+  --tata-aig-light-blue: #dbeafe;
+  --tata-aig-light-teal: #ccfbf1;
+}
+
+/* Custom TATA AIG Button Styles */
+.btn-tata-aig {
+  @apply bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white font-semibold px-6 py-3 rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl;
+}
+
+/* TATA AIG Card Styles */
+.card-tata-aig {
+  @apply bg-white/80 backdrop-blur-sm border border-blue-100 shadow-lg rounded-xl;
+}

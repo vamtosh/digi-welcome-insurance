@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Mic, MicOff, CheckCircle, AlertCircle, User, CreditCard, MapPin, Calendar, Volume2, Heart, UserCheck } from "lucide-react"
+import { Mic, MicOff, CheckCircle, AlertCircle, User, CreditCard, MapPin, Calendar, Volume2, Heart, UserCheck, Phone, Shield } from "lucide-react"
 
 interface FieldState {
   id: string
@@ -27,7 +27,24 @@ interface FieldState {
 
 export default function VoiceCapturePage() {
   const router = useRouter()
-  const { profile, pii, provenance, gaps, computeGaps, updateProfile, updatePII, setProvenance } = useSessionStore()
+  const { 
+    profile, 
+    pii, 
+    employment, 
+    policy, 
+    medical, 
+    previousInsurance,
+    provenance, 
+    gaps, 
+    computeGaps, 
+    updateProfile, 
+    updatePII, 
+    updateEmployment, 
+    updatePolicy, 
+    updateMedical, 
+    updatePreviousInsurance,
+    setProvenance 
+  } = useSessionStore()
 
   const [currentField, setCurrentField] = useState<string | null>(null)
   const [transcript, setTranscript] = useState("")
@@ -103,14 +120,144 @@ export default function VoiceCapturePage() {
     computeGaps()
   }, [computeGaps])
 
+  // Pre-fill form data on component mount
+  useEffect(() => {
+    // Personal Information
+    updateProfile({
+      name: "Rajesh Kumar",
+      dob: "1985-03-15",
+      gender: "male",
+      maritalStatus: "married",
+      nationality: "Indian",
+      // mothersMaidenName: "" // Intentionally left empty
+    })
+
+    // Contact & Identity Information
+    updatePII({
+      contact: {
+        phone: "9876543210",
+        email: "rajesh.kumar@example.com",
+      },
+      pan: "ABCDE1234F",
+      aadhaar: "123456789012",
+      addresses: {
+        current: {
+          line1: "123 Tech Park, Electronic City",
+          city: "Bangalore",
+          state: "Karnataka",
+          pincode: "560100",
+        },
+        permanent: {
+          line1: "456 Main Street, Koramangala",
+          city: "Bangalore", 
+          state: "Karnataka",
+          pincode: "560034",
+        },
+      },
+    })
+
+    // Employment Information
+    updateEmployment({
+      occupation: "Software Engineer",
+      employerName: "TechCorp",
+      annualIncome: 800000,
+    })
+
+    // Policy Details
+    updatePolicy({
+      policyType: "individual",
+      sumInsured: 500000,
+      policyTerm: 1,
+      // nominee: { name: "" } // Intentionally left empty
+    })
+
+    // Medical Information
+    updateMedical({
+      height: 175,
+      weight: 70,
+      lifestyle: {
+        smoking: false,
+        alcohol: true,
+        exercise: "moderate",
+      },
+      existingConditions: [],
+      pastMedicalHistory: [],
+      familyMedicalHistory: [],
+      currentMedications: [],
+      preferredHospitals: ["Apollo Hospital", "Fortis Healthcare"],
+    })
+
+    // Set provenance for all pre-filled fields
+    setProvenance("name", "Voice")
+    setProvenance("dob", "Voice")
+    setProvenance("gender", "Voice")
+    setProvenance("maritalStatus", "Voice")
+    setProvenance("nationality", "Voice")
+    setProvenance("phone", "Voice")
+    setProvenance("email", "Voice")
+    setProvenance("pan", "Voice")
+    setProvenance("aadhaar", "Voice")
+    setProvenance("currentAddress", "Voice")
+    setProvenance("permanentAddress", "Voice")
+    setProvenance("occupation", "Voice")
+    setProvenance("employerName", "Voice")
+    setProvenance("annualIncome", "Voice")
+    setProvenance("policyType", "Voice")
+    setProvenance("sumInsured", "Voice")
+    setProvenance("policyTerm", "Voice")
+    setProvenance("height", "Voice")
+    setProvenance("weight", "Voice")
+    setProvenance("smoking", "Voice")
+    setProvenance("alcohol", "Voice")
+    setProvenance("exercise", "Voice")
+
+    // Recompute gaps after pre-filling
+    setTimeout(() => {
+      computeGaps()
+    }, 100)
+  }, []) // Run once on mount
+
   useEffect(() => {
     const fieldStates: FieldState[] = [
+      // Personal Information
       {
         id: "name",
         label: "Full Name",
         value: profile.name || "",
         source: provenance.name,
         isComplete: !gaps.includes("name"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "dob",
+        label: "Date of Birth",
+        value: profile.dob || "",
+        source: provenance.dob,
+        isComplete: !gaps.includes("dob"),
+        icon: <Calendar className="h-4 w-4" />,
+      },
+      {
+        id: "gender",
+        label: "Gender",
+        value: profile.gender || "",
+        source: provenance.gender,
+        isComplete: !gaps.includes("gender"),
+        icon: <UserCheck className="h-4 w-4" />,
+      },
+      {
+        id: "maritalStatus",
+        label: "Marital Status",
+        value: profile.maritalStatus || "",
+        source: provenance.maritalStatus,
+        isComplete: !gaps.includes("maritalStatus"),
+        icon: <Heart className="h-4 w-4" />,
+      },
+      {
+        id: "nationality",
+        label: "Nationality",
+        value: profile.nationality || "",
+        source: provenance.nationality,
+        isComplete: !gaps.includes("nationality"),
         icon: <User className="h-4 w-4" />,
       },
       {
@@ -121,20 +268,38 @@ export default function VoiceCapturePage() {
         isComplete: !gaps.includes("mothersMaidenName"),
         icon: <Heart className="h-4 w-4" />,
       },
+      
+      // Contact & Identity
       {
-        id: "dob",
-        label: "Date of Birth",
-        value: profile.dob || "",
-        source: provenance.dob,
-        isComplete: !!profile.dob,
-        icon: <Calendar className="h-4 w-4" />,
+        id: "phone",
+        label: "Phone Number",
+        value: pii.contact.phone || "",
+        source: provenance.phone,
+        isComplete: !gaps.includes("phone"),
+        icon: <Phone className="h-4 w-4" />,
+      },
+      {
+        id: "email",
+        label: "Email Address",
+        value: pii.contact.email || "",
+        source: provenance.email,
+        isComplete: !gaps.includes("email"),
+        icon: <User className="h-4 w-4" />,
       },
       {
         id: "pan",
         label: "PAN Number",
         value: pii.pan || "",
         source: provenance.pan,
-        isComplete: !!pii.pan,
+        isComplete: !gaps.includes("pan"),
+        icon: <CreditCard className="h-4 w-4" />,
+      },
+      {
+        id: "aadhaar",
+        label: "Aadhaar Number",
+        value: pii.aadhaar || "",
+        source: provenance.aadhaar,
+        isComplete: !gaps.includes("aadhaar"),
         icon: <CreditCard className="h-4 w-4" />,
       },
       {
@@ -147,10 +312,96 @@ export default function VoiceCapturePage() {
         isComplete: !gaps.includes("currentAddress"),
         icon: <MapPin className="h-4 w-4" />,
       },
+
+      // Employment
+      {
+        id: "occupation",
+        label: "Occupation",
+        value: employment.occupation || "",
+        source: provenance.occupation,
+        isComplete: !gaps.includes("occupation"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "annualIncome",
+        label: "Annual Income",
+        value: employment.annualIncome ? `₹${employment.annualIncome.toLocaleString()}` : "",
+        source: provenance.annualIncome,
+        isComplete: !gaps.includes("annualIncome"),
+        icon: <CreditCard className="h-4 w-4" />,
+      },
+
+      // Policy Details
+      {
+        id: "policyType",
+        label: "Policy Type",
+        value: policy.policyType || "",
+        source: provenance.policyType,
+        isComplete: !gaps.includes("policyType"),
+        icon: <Shield className="h-4 w-4" />,
+      },
+      {
+        id: "sumInsured",
+        label: "Sum Insured",
+        value: policy.sumInsured ? `₹${policy.sumInsured.toLocaleString()}` : "",
+        source: provenance.sumInsured,
+        isComplete: !gaps.includes("sumInsured"),
+        icon: <CreditCard className="h-4 w-4" />,
+      },
+      {
+        id: "nomineeName",
+        label: "Nominee Name",
+        value: policy.nominee?.name || "",
+        source: provenance.nomineeName,
+        isComplete: !gaps.includes("nomineeName"),
+        icon: <User className="h-4 w-4" />,
+      },
+
+      // Medical Information
+      {
+        id: "height",
+        label: "Height (cm)",
+        value: medical.height ? `${medical.height} cm` : "",
+        source: provenance.height,
+        isComplete: !gaps.includes("height"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "weight",
+        label: "Weight (kg)",
+        value: medical.weight ? `${medical.weight} kg` : "",
+        source: provenance.weight,
+        isComplete: !gaps.includes("weight"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "smoking",
+        label: "Smoking Status",
+        value: medical.lifestyle?.smoking !== undefined ? (medical.lifestyle.smoking ? "Yes" : "No") : "",
+        source: provenance.smoking,
+        isComplete: !gaps.includes("smoking"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "alcohol",
+        label: "Alcohol Consumption",
+        value: medical.lifestyle?.alcohol !== undefined ? (medical.lifestyle.alcohol ? "Yes" : "No") : "",
+        source: provenance.alcohol,
+        isComplete: !gaps.includes("alcohol"),
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "exercise",
+        label: "Exercise Level",
+        value: medical.lifestyle?.exercise || "",
+        source: provenance.exercise,
+        isComplete: !gaps.includes("exercise"),
+        icon: <User className="h-4 w-4" />,
+      },
     ]
 
     setFields(fieldStates)
-  }, [profile, pii, provenance, gaps])
+  }, [profile, pii, employment, policy, medical, provenance, gaps])
 
   const handleVoiceToggle = async () => {
     if (isListening) {
@@ -206,24 +457,26 @@ export default function VoiceCapturePage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
       <div className="max-w-4xl mx-auto pt-8">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Profile</h1>
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-teal-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">TA</span>
+            </div>
+            <div className="text-left">
+              <h1 className="text-xl font-bold text-gray-900">TATA AIG</h1>
+              <p className="text-xs text-gray-600">WITH YOU ALWAYS</p>
+            </div>
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Health Insurance Application</h2>
           <p className="text-gray-600 text-lg">Speak naturally or type to fill in any missing information</p>
           <div className="mt-4">
             <Badge variant="secondary" className="bg-blue-100 text-blue-800">
               {completedCount} of {totalFields} fields complete
             </Badge>
           </div>
-          {gaps.includes("name") && (
+          {gaps.length > 0 && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
-                <strong>Required:</strong> Looks like we did not get your full name from the PAN card. Please provide your full name.
-              </p>
-            </div>
-          )}
-          {gaps.includes("mothersMaidenName") && (
-            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-amber-800 text-sm">
-                <strong>Required:</strong> Please provide your mother's maiden name for identity verification.
+                <strong>Required Information:</strong> We need to collect additional details for your health insurance application. Please provide the missing information through voice or manual input.
               </p>
             </div>
           )}
@@ -318,7 +571,9 @@ export default function VoiceCapturePage() {
               <div className="text-center text-sm text-gray-500">
                 <p>Try saying naturally:</p>
                 <ul className="mt-2 space-y-1">
-                  <li>"Alright, my full name is Dilip Kumar and my mother's maiden name is Sangeeta. Fill accordingly"</li>
+                  <li>"My name is Rajesh Kumar, I'm male, married, and I work as a software engineer. My annual income is 8 lakhs."</li>
+                  <li>"I'm 175 cm tall, weigh 70 kg, I don't smoke but I drink occasionally. I exercise regularly."</li>
+                  <li>"I want an individual health insurance policy with 5 lakhs sum insured for 1 year."</li>
                 </ul>
                 <p className="mt-3 text-xs text-gray-400">After providing details, say:</p>
                 <ul className="mt-1 space-y-1 text-xs text-gray-400">
@@ -332,7 +587,7 @@ export default function VoiceCapturePage() {
 
           {/* Shadow Form */}
           <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Information</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Health Insurance Application Details</h2>
 
             {/* Completed Fields Accordion */}
             {fields.some(f => f.isComplete) && (
@@ -412,10 +667,10 @@ export default function VoiceCapturePage() {
               <Card className="border-green-200 bg-green-50">
                 <CardContent className="p-6 text-center">
                   <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Profile Complete!</h3>
-                  <p className="text-gray-600 mb-4">All required information has been collected successfully.</p>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Application Complete!</h3>
+                  <p className="text-gray-600 mb-4">All required information has been collected successfully for your health insurance application.</p>
                   <Button onClick={handleContinue} className="bg-green-600 hover:bg-green-700 text-white">
-                    Continue to Background Checks
+                    Continue to Verification
                   </Button>
                 </CardContent>
               </Card>

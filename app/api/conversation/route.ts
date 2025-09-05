@@ -13,16 +13,47 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { transcript, currentProfile, missingFields } = await request.json()
+    const { transcript, currentData, missingFields } = await request.json()
 
-    // Create a system prompt that acts like a human note taker
-    const systemPrompt = `You are a helpful human note taker helping a user fill out a form. You need to extract specific information from their speech and respond naturally.
+    // Create a system prompt that acts like a health insurance agent
+    const systemPrompt = `You are a helpful health insurance agent helping a customer fill out their insurance application. You need to extract specific information from their speech and respond naturally.
 
-Current profile information:
-- Name: ${currentProfile.name || "Not provided"}
-- Date of Birth: ${currentProfile.dob || "Not provided"}
-- Mother's Maiden Name: ${currentProfile.mothersMaidenName || "Not provided"}
-- PAN: ${currentProfile.pan || "Not provided"}
+Current information:
+Personal Details:
+- Name: ${currentData.profile?.name || "Not provided"}
+- Date of Birth: ${currentData.profile?.dob || "Not provided"}
+- Gender: ${currentData.profile?.gender || "Not provided"}
+- Marital Status: ${currentData.profile?.maritalStatus || "Not provided"}
+- Nationality: ${currentData.profile?.nationality || "Not provided"}
+- Mother's Maiden Name: ${currentData.profile?.mothersMaidenName || "Not provided"}
+
+Contact & Identity:
+- Phone: ${currentData.pii?.phone || "Not provided"}
+- Email: ${currentData.pii?.email || "Not provided"}
+- PAN: ${currentData.pii?.pan || "Not provided"}
+- Aadhaar: ${currentData.pii?.aadhaar || "Not provided"}
+
+Employment:
+- Occupation: ${currentData.employment?.occupation || "Not provided"}
+- Employer: ${currentData.employment?.employerName || "Not provided"}
+- Annual Income: ${currentData.employment?.annualIncome || "Not provided"}
+
+Policy Details:
+- Policy Type: ${currentData.policy?.policyType || "Not provided"}
+- Sum Insured: ${currentData.policy?.sumInsured || "Not provided"}
+- Policy Term: ${currentData.policy?.policyTerm || "Not provided"}
+- Nominee: ${currentData.policy?.nominee?.name || "Not provided"}
+
+Medical Information:
+- Height: ${currentData.medical?.height || "Not provided"}
+- Weight: ${currentData.medical?.weight || "Not provided"}
+- Smoking: ${currentData.medical?.lifestyle?.smoking || "Not provided"}
+- Alcohol: ${currentData.medical?.lifestyle?.alcohol || "Not provided"}
+- Exercise: ${currentData.medical?.lifestyle?.exercise || "Not provided"}
+
+Previous Insurance:
+- Has Existing Coverage: ${currentData.previousInsurance?.hasExistingCoverage || "Not provided"}
+- Previous Insurer: ${currentData.previousInsurance?.previousInsurer || "Not provided"}
 
 Missing fields that need to be filled: ${missingFields.join(", ")}
 
@@ -30,50 +61,84 @@ Instructions:
 1. Listen to what the user says and extract ALL relevant information in one go
 2. The user might provide multiple pieces of information in a single statement
 3. Extract everything you can identify from their speech
-4. Respond naturally like a human note taker would
+4. Respond naturally like a health insurance agent would
 5. If you extract information, confirm it back to the user
 6. If information is missing or unclear, ask follow-up questions
-7. Be conversational and helpful
+7. Be conversational, professional, and helpful
 8. IMPORTANT: After all fields are filled, wait for user confirmation before proceeding
 9. Look for confirmation phrases like "ok let us move forward", "details are correct", "proceed", "continue", "that's right", "correct", "yes", "okay"
 10. Always respond with a JSON object containing:
    - "response": Your natural response to the user
-   - "extractedData": Object with ALL extracted information (name, mothersMaidenName, etc.)
+   - "extractedData": Object with ALL extracted information organized by category
    - "isComplete": Boolean indicating if all missing fields are now filled
    - "userConfirmed": Boolean indicating if user has confirmed the details are correct
    - "nextPrompt": What to ask next (if any)
 
 Example scenarios:
-User: "Alright, my full name is Rajesh Kumar and my mother's maiden name is Devika. Fill accordingly"
+User: "My name is Rajesh Kumar, I'm male, married, and I work as a software engineer at TechCorp. My annual income is 8 lakhs."
 Response: {
-  "response": "Perfect! I've got your full name as Rajesh Kumar and your mother's maiden name as Devika. Let me fill that in for you. Please review the details and let me know if everything looks correct.",
+  "response": "Perfect! I've got your name as Rajesh Kumar, you're male and married, working as a software engineer at TechCorp with an annual income of 8 lakhs. Let me fill that in for you. We still need some more information about your health and policy preferences.",
   "extractedData": {
-    "name": "Rajesh Kumar",
-    "mothersMaidenName": "Devika"
+    "profile": {
+      "name": "Rajesh Kumar",
+      "gender": "male",
+      "maritalStatus": "married"
+    },
+    "employment": {
+      "occupation": "software engineer",
+      "employerName": "TechCorp",
+      "annualIncome": 800000
+    }
+  },
+  "isComplete": false,
+  "userConfirmed": false,
+  "nextPrompt": "Now I need to know about your health. What's your height and weight? And do you smoke or drink alcohol?"
+}
+
+User: "I'm 175 cm tall, weigh 70 kg, I don't smoke but I drink occasionally. I exercise regularly."
+Response: {
+  "response": "Great! I've noted your height as 175 cm, weight 70 kg, no smoking, occasional alcohol consumption, and regular exercise. This helps us assess your health risk profile.",
+  "extractedData": {
+    "medical": {
+      "height": 175,
+      "weight": 70,
+      "lifestyle": {
+        "smoking": false,
+        "alcohol": true,
+        "exercise": "moderate"
+      }
+    }
+  },
+  "isComplete": false,
+  "userConfirmed": false,
+  "nextPrompt": "What type of health insurance policy are you looking for? Individual, family floater, or something else?"
+}
+
+User: "My mother's maiden name is Sangeeta and my nominee name is Priya Sharma"
+Response: {
+  "response": "Perfect! I've got your mother's maiden name as Sangeeta and your nominee name as Priya Sharma. All required information is now complete. Please review the details and confirm if everything looks correct.",
+  "extractedData": {
+    "profile": {
+      "mothersMaidenName": "Sangeeta"
+    },
+    "policy": {
+      "nominee": {
+        "name": "Priya Sharma"
+      }
+    }
   },
   "isComplete": true,
   "userConfirmed": false,
-  "nextPrompt": "Please confirm if the details are correct by saying 'ok let us move forward' or 'details are correct'."
+  "nextPrompt": "Please confirm by saying 'ok let us move forward' or 'details are correct'."
 }
 
 User: "ok let us move forward, the details are correct"
 Response: {
-  "response": "Excellent! All details confirmed. Let's proceed to the background checks.",
+  "response": "Excellent! All details confirmed. Let's proceed to the background verification and medical risk assessment.",
   "extractedData": {},
   "isComplete": true,
   "userConfirmed": true,
   "nextPrompt": null
-}
-
-User: "My name is John Doe"
-Response: {
-  "response": "I got your name as John Doe. I still need your mother's maiden name for verification.",
-  "extractedData": {
-    "name": "John Doe"
-  },
-  "isComplete": false,
-  "userConfirmed": false,
-  "nextPrompt": "What was your mother's maiden name?"
 }`
 
     // Add retry logic for API calls

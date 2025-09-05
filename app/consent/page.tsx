@@ -28,7 +28,7 @@ export default function ConsentPage() {
   useEffect(() => {
     // Speak the initial message without starting recording
     voiceAgent.speak(
-      "Good afternoon Rajesh. I'll get your card ready. Shall I fetch your details for you? Please say 'I consent' or click the button below.",
+      "Good afternoon! I'm here to help you get your health insurance policy ready. Shall I fetch your details from our trusted partners to make the process faster? Please say 'I consent' or click the button below.",
     )
 
     return () => {
@@ -45,7 +45,7 @@ export default function ConsentPage() {
     setConsent("dataPull", true)
     analytics("consent_given")
 
-    voiceAgent.speak("Thank you. I'll now fetch your details from our trusted partners.")
+    voiceAgent.speak("Thank you. I'll now fetch your details from our trusted partners to help assess your health insurance needs.")
 
     // Navigate to pull page after brief delay
     setTimeout(() => {
@@ -57,13 +57,17 @@ export default function ConsentPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <Card className="w-full max-w-lg shadow-xl border-0 bg-white/80 backdrop-blur-sm">
         <CardHeader className="text-center space-y-4">
-          <div className="w-20 h-20 mx-auto bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full flex items-center justify-center">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
-              <div className="w-6 h-6 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full"></div>
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-teal-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">TA</span>
+            </div>
+            <div className="text-left">
+              <h1 className="text-xl font-bold text-gray-900">TATA AIG</h1>
+              <p className="text-xs text-gray-600">WITH YOU ALWAYS</p>
             </div>
           </div>
-          <CardTitle className="text-2xl font-semibold text-gray-900">Good afternoon Rajesh</CardTitle>
-          <p className="text-gray-600 text-balance">I'll get your card ready. Shall I fetch your details for you?</p>
+          <CardTitle className="text-2xl font-semibold text-gray-900">Health Insurance Application</CardTitle>
+          <p className="text-gray-600 text-balance">I'll help you get your health insurance policy ready. Shall I fetch your details from our trusted partners?</p>
         </CardHeader>
 
         <CardContent className="space-y-6">
@@ -95,7 +99,7 @@ export default function ConsentPage() {
               </div>
               <span className="text-xs font-medium text-gray-700">Account Aggregator</span>
               <Badge variant="secondary" className="text-xs">
-                Income
+                Financial
               </Badge>
             </div>
           </div>
@@ -107,7 +111,7 @@ export default function ConsentPage() {
               <div className="space-y-1">
                 <p className="text-sm font-medium text-green-800">Secure & Encrypted</p>
                 <p className="text-xs text-green-700">
-                  All data is fetched using bank-grade security and stored with 256-bit encryption.
+                  All data is fetched using bank-grade security and stored with 256-bit encryption. Your health information is protected under HIPAA guidelines.
                 </p>
               </div>
             </div>

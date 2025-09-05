@@ -23,7 +23,7 @@ interface CheckItem {
 
 export default function BackgroundChecksPage() {
   const router = useRouter()
-  const { profile, pii, setChecks } = useSessionStore()
+  const { profile, pii, medical, setChecks } = useSessionStore()
   const [checks, setChecksState] = useState<CheckItem[]>([
     {
       id: "pan",
@@ -32,6 +32,14 @@ export default function BackgroundChecksPage() {
       status: "pending",
       icon: <CreditCard className="h-5 w-5" />,
       duration: 2000,
+    },
+    {
+      id: "aadhaar",
+      name: "Aadhaar Verification",
+      description: "Verifying Aadhaar number with UIDAI",
+      status: "pending",
+      icon: <CreditCard className="h-5 w-5" />,
+      duration: 1800,
     },
     {
       id: "cibil",
@@ -56,6 +64,14 @@ export default function BackgroundChecksPage() {
       status: "pending",
       icon: <MapPin className="h-5 w-5" />,
       duration: 1800,
+    },
+    {
+      id: "medicalRisk",
+      name: "Medical Risk Assessment",
+      description: "Analyzing health profile and lifestyle factors",
+      status: "pending",
+      icon: <Shield className="h-5 w-5" />,
+      duration: 3500,
     },
   ])
 
@@ -82,11 +98,16 @@ export default function BackgroundChecksPage() {
       setOverallProgress(10)
 
       // Run all API calls in parallel
-      const [panResult, cibilResult, pepAmlResult, addressResult] = await Promise.all([
+      const [panResult, aadhaarResult, cibilResult, pepAmlResult, addressResult, medicalRiskResult] = await Promise.all([
         fetch("/api/checks/pan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pan: pii.pan, name: profile.name }),
+        }).then((res) => res.json()),
+        fetch("/api/checks/aadhaar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ aadhaar: pii.aadhaar, name: profile.name }),
         }).then((res) => res.json()),
         fetch("/api/checks/cibil", {
           method: "POST",
@@ -102,6 +123,15 @@ export default function BackgroundChecksPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ address: pii.addresses.current }),
+        }).then((res) => res.json()),
+        fetch("/api/checks/medical-risk", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            medical: medical,
+            profile: profile,
+            lifestyle: medical.lifestyle 
+          }),
         }).then((res) => res.json())
       ])
 
@@ -115,6 +145,9 @@ export default function BackgroundChecksPage() {
           case "pan":
             result = panResult
             break
+          case "aadhaar":
+            result = aadhaarResult
+            break
           case "cibil":
             result = cibilResult
             break
@@ -123,6 +156,9 @@ export default function BackgroundChecksPage() {
             break
           case "address":
             result = addressResult
+            break
+          case "medicalRisk":
+            result = medicalRiskResult
             break
         }
         return {
@@ -139,12 +175,18 @@ export default function BackgroundChecksPage() {
         // Set final results in store
         const finalResults = {
           panVerified: true,
+          aadhaarVerified: true,
           cibil: {
             score: 750,
             band: "Excellent",
           },
           pepAml: "clear" as const,
           addressOk: true,
+          medicalRiskAssessment: {
+            riskLevel: "low" as const,
+            recommendations: ["Maintain current lifestyle", "Regular health checkups recommended"],
+            requiresMedicalExam: false,
+          },
         }
 
         setChecks(finalResults)
@@ -195,6 +237,12 @@ export default function BackgroundChecksPage() {
             <Badge className="bg-green-100 text-green-800">Name Match: {check.result.nameMatch}%</Badge>
           </div>
         )
+      case "aadhaar":
+        return (
+          <div className="mt-2 text-sm">
+            <Badge className="bg-green-100 text-green-800">Verified: {check.result.verified ? "Yes" : "No"}</Badge>
+          </div>
+        )
       case "cibil":
         return (
           <div className="mt-2 space-y-1">
@@ -222,6 +270,25 @@ export default function BackgroundChecksPage() {
             <Badge className="bg-green-100 text-green-800">Confidence: {check.result.confidence}%</Badge>
           </div>
         )
+      case "medicalRisk":
+        return (
+          <div className="mt-2 space-y-1">
+            <div className="flex items-center justify-between text-sm">
+              <span>Risk Level:</span>
+              <Badge className={`${
+                check.result.riskLevel === "low" ? "bg-green-100 text-green-800" :
+                check.result.riskLevel === "medium" ? "bg-yellow-100 text-yellow-800" :
+                "bg-red-100 text-red-800"
+              }`}>
+                {check.result.riskLevel?.toUpperCase()}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span>Medical Exam:</span>
+              <span className="font-medium">{check.result.requiresMedicalExam ? "Required" : "Not Required"}</span>
+            </div>
+          </div>
+        )
       default:
         return null
     }
@@ -231,11 +298,17 @@ export default function BackgroundChecksPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
       <div className="max-w-3xl mx-auto pt-8">
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <Shield className="h-8 w-8 text-blue-600 mr-2" />
-            <h1 className="text-3xl font-bold text-gray-900">Background Verification</h1>
+          <div className="flex items-center justify-center space-x-3 mb-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-teal-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">TA</span>
+            </div>
+            <div className="text-left">
+              <h1 className="text-xl font-bold text-gray-900">TATA AIG</h1>
+              <p className="text-xs text-gray-600">WITH YOU ALWAYS</p>
+            </div>
           </div>
-          <p className="text-gray-600 text-lg">We're running comprehensive checks to verify your information</p>
+          <h2 className="text-3xl font-bold text-gray-900 mb-4">Health Insurance Verification</h2>
+          <p className="text-gray-600 text-lg">We're running comprehensive checks to verify your information and assess your health risk profile</p>
         </div>
 
         <Card className="mb-6">
@@ -286,7 +359,7 @@ export default function BackgroundChecksPage() {
                 <div className="bg-white p-4 rounded-lg">
                   <div className="flex items-center space-x-2 mb-2">
                     <CreditCard className="h-4 w-4 text-green-500" />
-                    <span className="font-medium">PAN Verified</span>
+                    <span className="font-medium">PAN & Aadhaar Verified</span>
                   </div>
                   <p className="text-sm text-gray-600">Identity confirmed</p>
                 </div>
@@ -300,9 +373,9 @@ export default function BackgroundChecksPage() {
                 <div className="bg-white p-4 rounded-lg">
                   <div className="flex items-center space-x-2 mb-2">
                     <Shield className="h-4 w-4 text-green-500" />
-                    <span className="font-medium">Clean Record</span>
+                    <span className="font-medium">Medical Risk: Low</span>
                   </div>
-                  <p className="text-sm text-gray-600">No adverse findings</p>
+                  <p className="text-sm text-gray-600">Favorable health profile</p>
                 </div>
                 <div className="bg-white p-4 rounded-lg">
                   <div className="flex items-center space-x-2 mb-2">
@@ -327,7 +400,7 @@ export default function BackgroundChecksPage() {
         <div className="mt-8 text-center">
           <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
             <Shield className="h-4 w-4" />
-            <span>All checks performed in compliance with RBI guidelines</span>
+            <span>All checks performed in compliance with IRDAI guidelines</span>
           </div>
         </div>
       </div>
