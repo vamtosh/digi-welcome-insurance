@@ -212,21 +212,14 @@ export default function VoiceCapturePage() {
               {completedCount} of {totalFields} fields complete
             </Badge>
           </div>
-          {gaps.includes("name") && gaps.includes("mothersMaidenName") && (
+          {gaps.includes("name") && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
-                <strong>Required:</strong> Looks like we did not get your full name from the PAN card. Please provide your full name and mother's maiden name for identity verification.
+                <strong>Required:</strong> Looks like we did not get your full name from the PAN card. Please provide your full name.
               </p>
             </div>
           )}
-          {gaps.includes("name") && !gaps.includes("mothersMaidenName") && (
-            <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-amber-800 text-sm">
-                <strong>Note:</strong> We found your first name "Rajesh" from your PAN card, but we need your complete full name for verification.
-              </p>
-            </div>
-          )}
-          {!gaps.includes("name") && gaps.includes("mothersMaidenName") && (
+          {gaps.includes("mothersMaidenName") && (
             <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-amber-800 text-sm">
                 <strong>Required:</strong> Please provide your mother's maiden name for identity verification.
