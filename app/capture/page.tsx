@@ -1,0 +1,282 @@
+"use client"
+
+import type React from "react"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSessionStore } from "@/lib/store"
+import { useVoiceAgent } from "@/hooks/use-voice-agent"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Mic, MicOff, CheckCircle, AlertCircle, User, CreditCard, MapPin, Calendar, Volume2 } from "lucide-react"
+
+interface FieldState {
+  id: string
+  label: string
+  value: string
+  source?: string
+  confidence?: number
+  isComplete: boolean
+  icon: React.ReactNode
+}
+
+export default function VoiceCapturePage() {
+  const router = useRouter()
+  const { profile, pii, provenance, gaps, computeGaps, updateProfile, updatePII, setProvenance } = useSessionStore()
+
+  const [currentField, setCurrentField] = useState<string | null>(null)
+  const [transcript, setTranscript] = useState("")
+  const [isProcessing, setIsProcessing] = useState(false)
+
+  const { isListening, isConnected, start, stop, speak } = useVoiceAgent({
+    onTranscriptDelta: ({ tokens, fieldGuess }) => {
+      setTranscript(tokens)
+      if (fieldGuess && !currentField) {
+        setCurrentField(fieldGuess)
+      }
+    },
+    onFieldLock: ({ fieldId, value, confidence, source }) => {
+      setIsProcessing(true)
+      setTimeout(() => {
+        setIsProcessing(false)
+        setTranscript("")
+        setCurrentField(null)
+      }, 1000)
+    },
+    onPageComplete: () => {
+      setTimeout(() => {
+        router.push("/checks")
+      }, 2000)
+    },
+  })
+
+  const [fields, setFields] = useState<FieldState[]>([])
+
+  useEffect(() => {
+    computeGaps()
+  }, [computeGaps])
+
+  useEffect(() => {
+    const fieldStates: FieldState[] = [
+      {
+        id: "name",
+        label: "Full Name",
+        value: profile.name || "",
+        source: provenance.name,
+        isComplete: !!profile.name,
+        icon: <User className="h-4 w-4" />,
+      },
+      {
+        id: "dob",
+        label: "Date of Birth",
+        value: profile.dob || "",
+        source: provenance.dob,
+        isComplete: !!profile.dob,
+        icon: <Calendar className="h-4 w-4" />,
+      },
+      {
+        id: "pan",
+        label: "PAN Number",
+        value: pii.pan || "",
+        source: provenance.pan,
+        isComplete: !!pii.pan,
+        icon: <CreditCard className="h-4 w-4" />,
+      },
+      {
+        id: "currentAddress",
+        label: "Current Address",
+        value: pii.addresses.current
+          ? `${pii.addresses.current.line1}, ${pii.addresses.current.city}, ${pii.addresses.current.state} - ${pii.addresses.current.pincode}`
+          : "",
+        source: provenance.currentAddress,
+        isComplete: !gaps.includes("currentAddress"),
+        icon: <MapPin className="h-4 w-4" />,
+      },
+    ]
+
+    setFields(fieldStates)
+  }, [profile, pii, provenance, gaps])
+
+  const handleVoiceToggle = async () => {
+    if (isListening) {
+      stop()
+    } else {
+      await start()
+      // Provide voice guidance
+      const missingFields = fields.filter((f) => !f.isComplete).map((f) => f.label)
+      if (missingFields.length > 0) {
+        speak(`Please provide your ${missingFields.join(", ")}`)
+      }
+    }
+  }
+
+  const handleManualInput = (fieldId: string, value: string) => {
+    switch (fieldId) {
+      case "name":
+        updateProfile({ name: value })
+        setProvenance("name", "Voice")
+        break
+      case "dob":
+        updateProfile({ dob: value })
+        setProvenance("dob", "Voice")
+        break
+      case "pan":
+        updatePII({ pan: value })
+        setProvenance("pan", "Voice")
+        break
+    }
+    computeGaps()
+  }
+
+  const handleContinue = () => {
+    router.push("/checks")
+  }
+
+  const completedCount = fields.filter((f) => f.isComplete).length
+  const totalFields = fields.length
+  const isAllComplete = completedCount === totalFields
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <div className="max-w-4xl mx-auto pt-8">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Complete Your Profile</h1>
+          <p className="text-gray-600 text-lg">Speak naturally or type to fill in any missing information</p>
+          <div className="mt-4">
+            <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+              {completedCount} of {totalFields} fields complete
+            </Badge>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Voice Interface */}
+          <Card className="lg:sticky lg:top-8">
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <Volume2 className="h-5 w-5" />
+                <span>Voice Assistant</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="text-center">
+                <Button
+                  onClick={handleVoiceToggle}
+                  size="lg"
+                  className={`w-32 h-32 rounded-full ${
+                    isListening ? "bg-red-500 hover:bg-red-600 animate-pulse" : "bg-blue-600 hover:bg-blue-700"
+                  }`}
+                >
+                  {isListening ? <MicOff className="h-12 w-12 text-white" /> : <Mic className="h-12 w-12 text-white" />}
+                </Button>
+                <p className="mt-4 text-sm text-gray-600">
+                  {isListening ? "Listening... Tap to stop" : "Tap to start speaking"}
+                </p>
+              </div>
+
+              {transcript && (
+                <Card className="bg-gray-50">
+                  <CardContent className="p-4">
+                    <div className="flex items-start space-x-2">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-gray-700 mb-1">Live Transcript:</p>
+                        <p className="text-gray-900">{transcript}</p>
+                      </div>
+                      {isProcessing && (
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-500 border-t-transparent" />
+                      )}
+                    </div>
+                    {currentField && (
+                      <Badge className="mt-2 bg-green-100 text-green-800">Detected: {currentField}</Badge>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="text-center text-sm text-gray-500">
+                <p>Try saying:</p>
+                <ul className="mt-2 space-y-1">
+                  <li>"My name is John Doe"</li>
+                  <li>"My PAN is ABCDE1234F"</li>
+                  <li>"I was born on March 15, 1985"</li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Shadow Form */}
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Information</h2>
+
+            {fields.map((field) => (
+              <Card
+                key={field.id}
+                className={`transition-all duration-300 ${
+                  field.isComplete ? "border-green-200 bg-green-50" : "border-gray-200"
+                }`}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-2">
+                      {field.icon}
+                      <Label className="font-medium">{field.label}</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      {field.source && (
+                        <Badge variant="outline" className="text-xs">
+                          {field.source}
+                        </Badge>
+                      )}
+                      {field.isComplete ? (
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <AlertCircle className="h-4 w-4 text-amber-500" />
+                      )}
+                    </div>
+                  </div>
+
+                  {field.isComplete ? (
+                    <div className="p-3 bg-white rounded border">
+                      <p className="text-gray-900">{field.value}</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {field.id === "currentAddress" ? (
+                        <Textarea placeholder="Enter your current address" className="min-h-[80px]" />
+                      ) : (
+                        <Input
+                          placeholder={`Enter your ${field.label.toLowerCase()}`}
+                          value={field.value}
+                          onChange={(e) => handleManualInput(field.id, e.target.value)}
+                          type={field.id === "dob" ? "date" : "text"}
+                        />
+                      )}
+                      <p className="text-xs text-gray-500">Speak naturally or type manually</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+
+            {isAllComplete && (
+              <Card className="border-green-200 bg-green-50">
+                <CardContent className="p-6 text-center">
+                  <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Profile Complete!</h3>
+                  <p className="text-gray-600 mb-4">All required information has been collected successfully.</p>
+                  <Button onClick={handleContinue} className="bg-green-600 hover:bg-green-700 text-white">
+                    Continue to Background Checks
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
