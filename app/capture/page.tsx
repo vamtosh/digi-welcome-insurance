@@ -317,10 +317,7 @@ export default function VoiceCapturePage() {
               <div className="text-center text-sm text-gray-500">
                 <p>Try saying naturally:</p>
                 <ul className="mt-2 space-y-1">
-                  <li>"My full name is Dilip Kumar and my mother's maiden name is Sangeeta"</li>
                   <li>"Alright, my full name is Dilip Kumar and my mother's maiden name is Sangeeta. Fill accordingly"</li>
-                  <li>"It's Rajesh Kumar Sharma and my mom's name was Devi"</li>
-                  <li>"My name is Rajesh Kumar Sharma and mother's maiden name is Devika"</li>
                 </ul>
                 <p className="mt-3 text-xs text-gray-400">After providing details, say:</p>
                 <ul className="mt-1 space-y-1 text-xs text-gray-400">

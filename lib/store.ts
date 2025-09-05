@@ -113,7 +113,10 @@ export const useSessionStore = create<SessionState & SessionActions>()(
         const required = ["name", "dob", "pan", "currentAddress", "mothersMaidenName"]
         const gaps: string[] = []
 
-        if (!profile.name) gaps.push("name")
+        // Check if name is a complete full name (has multiple words)
+        if (!profile.name || profile.name.trim().split(' ').length < 2) {
+          gaps.push("name")
+        }
         if (!profile.dob) gaps.push("dob")
         if (!pii.pan) gaps.push("pan")
         if (!profile.mothersMaidenName) gaps.push("mothersMaidenName")
