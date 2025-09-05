@@ -262,16 +262,17 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
 
       console.log("[v0] Started recording for Whisper transcription")
 
-      recordingTimeoutRef.current = setTimeout(() => {
-        if (mediaRecorderRef.current?.state === "recording") {
-          mediaRecorderRef.current.stop()
-          setTimeout(() => {
-            if (isListening) {
-              startRecording()
-            }
-          }, 100)
-        }
-      }, 5000)
+      // Remove auto-stop timeout - let user control when to stop
+      // recordingTimeoutRef.current = setTimeout(() => {
+      //   if (mediaRecorderRef.current?.state === "recording") {
+      //     mediaRecorderRef.current.stop()
+      //     setTimeout(() => {
+      //       if (isListening) {
+      //         startRecording()
+      //       }
+      //     }, 100)
+      //   }
+      // }, 5000)
     } catch (error) {
       console.error("[v0] Failed to start recording:", error)
       setIsListening(false)

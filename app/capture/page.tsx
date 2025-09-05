@@ -33,6 +33,7 @@ export default function VoiceCapturePage() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [conversationResponse, setConversationResponse] = useState<string>("")
   const [isWaitingForResponse, setIsWaitingForResponse] = useState(false)
+  const [conversationHistory, setConversationHistory] = useState<Array<{user: string, assistant: string, timestamp: Date}>>([])
 
   const { isListening, isConnected, start, stop, speak } = useVoiceAgent({
     onTranscriptDelta: ({ tokens, fieldGuess }) => {
@@ -52,6 +53,15 @@ export default function VoiceCapturePage() {
     onConversationResponse: ({ response, extractedData, isComplete, userConfirmed, nextPrompt }) => {
       setConversationResponse(response)
       setIsWaitingForResponse(true)
+      
+      // Add to conversation history
+      if (transcript) {
+        setConversationHistory(prev => [...prev, {
+          user: transcript,
+          assistant: response,
+          timestamp: new Date()
+        }])
+      }
       
       // Speak the response
       speak(response)
@@ -73,11 +83,11 @@ export default function VoiceCapturePage() {
         }, 2000)
       }
       
-      // Clear the response after some time
+      // Don't auto-clear conversation - let user review and confirm
+      // Only clear waiting indicator
       setTimeout(() => {
-        setConversationResponse("")
         setIsWaitingForResponse(false)
-      }, 5000)
+      }, 2000)
     },
     onPageComplete: () => {
       setTimeout(() => {
@@ -262,6 +272,30 @@ export default function VoiceCapturePage() {
                 </Card>
               )}
 
+              {/* Conversation History */}
+              {conversationHistory.length > 0 && (
+                <Card className="bg-gray-50 border-gray-200">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-medium text-gray-700">Conversation History</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {conversationHistory.map((entry, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="bg-white p-3 rounded-lg border">
+                          <p className="text-xs font-medium text-gray-500 mb-1">You said:</p>
+                          <p className="text-sm text-gray-800">"{entry.user}"</p>
+                        </div>
+                        <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                          <p className="text-xs font-medium text-blue-600 mb-1">Assistant:</p>
+                          <p className="text-sm text-blue-900">{entry.assistant}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Current Conversation Response */}
               {conversationResponse && (
                 <Card className="bg-blue-50 border-blue-200">
                   <CardContent className="p-4">
