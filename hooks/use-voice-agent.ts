@@ -123,30 +123,44 @@ export function useVoiceAgent(config: VoiceAgentConfig = {}) {
           // Process with GPT for intelligent conversation handling
           const gptResponse = await processConversationWithGPT(transcribedText)
           
-          // Handle the GPT response
+          // Handle the GPT response - update all extracted fields at once
           if (gptResponse.extractedData) {
-            // Update profile with extracted data
-            if (gptResponse.extractedData.name) {
-              updateProfile({ name: gptResponse.extractedData.name })
-              setProvenance("name", "Voice")
+            const extractedData = gptResponse.extractedData
+            const profileUpdates: any = {}
+            const provenanceUpdates: any = {}
+            
+            // Collect all updates
+            if (extractedData.name) {
+              profileUpdates.name = extractedData.name
+              provenanceUpdates.name = "Voice"
               config.onFieldLock?.({
                 fieldId: "name",
-                value: gptResponse.extractedData.name,
+                value: extractedData.name,
                 confidence: 0.95,
                 source: "Voice",
               })
             }
             
-            if (gptResponse.extractedData.mothersMaidenName) {
-              updateProfile({ mothersMaidenName: gptResponse.extractedData.mothersMaidenName })
-              setProvenance("mothersMaidenName", "Voice")
+            if (extractedData.mothersMaidenName) {
+              profileUpdates.mothersMaidenName = extractedData.mothersMaidenName
+              provenanceUpdates.mothersMaidenName = "Voice"
               config.onFieldLock?.({
                 fieldId: "mothersMaidenName",
-                value: gptResponse.extractedData.mothersMaidenName,
+                value: extractedData.mothersMaidenName,
                 confidence: 0.95,
                 source: "Voice",
               })
             }
+            
+            // Update profile with all changes at once
+            if (Object.keys(profileUpdates).length > 0) {
+              updateProfile(profileUpdates)
+            }
+            
+            // Update provenance for all fields
+            Object.entries(provenanceUpdates).forEach(([field, source]) => {
+              setProvenance(field, source as any)
+            })
           }
 
           // Send conversation response to the UI

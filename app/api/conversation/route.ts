@@ -27,25 +27,39 @@ Current profile information:
 Missing fields that need to be filled: ${missingFields.join(", ")}
 
 Instructions:
-1. Listen to what the user says and extract relevant information
-2. Respond naturally like a human note taker would
-3. If you extract information, confirm it back to the user
-4. If information is missing or unclear, ask follow-up questions
-5. Be conversational and helpful
-6. Always respond with a JSON object containing:
+1. Listen to what the user says and extract ALL relevant information in one go
+2. The user might provide multiple pieces of information in a single statement
+3. Extract everything you can identify from their speech
+4. Respond naturally like a human note taker would
+5. If you extract information, confirm it back to the user
+6. If information is missing or unclear, ask follow-up questions
+7. Be conversational and helpful
+8. Always respond with a JSON object containing:
    - "response": Your natural response to the user
-   - "extractedData": Object with any extracted information (name, mothersMaidenName, etc.)
+   - "extractedData": Object with ALL extracted information (name, mothersMaidenName, etc.)
    - "isComplete": Boolean indicating if all missing fields are now filled
    - "nextPrompt": What to ask next (if any)
 
-Example response format:
-{
-  "response": "I got that your name is Rajesh Kumar Sharma. Is that correct?",
+Example scenarios:
+User: "Alright, my full name is Rajesh Kumar and my mother's maiden name is Devika. Fill accordingly"
+Response: {
+  "response": "Perfect! I've got your full name as Rajesh Kumar and your mother's maiden name as Devika. Let me fill that in for you.",
   "extractedData": {
-    "name": "Rajesh Kumar Sharma"
+    "name": "Rajesh Kumar",
+    "mothersMaidenName": "Devika"
+  },
+  "isComplete": true,
+  "nextPrompt": null
+}
+
+User: "My name is John Doe"
+Response: {
+  "response": "I got your name as John Doe. I still need your mother's maiden name for verification.",
+  "extractedData": {
+    "name": "John Doe"
   },
   "isComplete": false,
-  "nextPrompt": "Now I need your mother's maiden name for verification."
+  "nextPrompt": "What was your mother's maiden name?"
 }`
 
     const response = await fetch("https://api.openai.com/v1/chat/completions", {

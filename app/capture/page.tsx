@@ -56,8 +56,13 @@ export default function VoiceCapturePage() {
       // Speak the response
       speak(response)
       
-      // If there's a next prompt, speak it after a delay
-      if (nextPrompt && !isComplete) {
+      // If all fields are complete, show success message
+      if (isComplete) {
+        setTimeout(() => {
+          speak("Perfect! All your information has been captured. You can now proceed to the background checks.")
+        }, 2000)
+      } else if (nextPrompt && !isComplete) {
+        // If there's a next prompt, speak it after a delay
         setTimeout(() => {
           speak(nextPrompt)
         }, 2000)
@@ -139,13 +144,13 @@ export default function VoiceCapturePage() {
       // Provide natural voice guidance
       const missingFields = fields.filter((f) => !f.isComplete)
       if (missingFields.length > 0) {
-        if (missingFields.some(f => f.id === "name")) {
+        if (missingFields.length > 1) {
+          const fieldLabels = missingFields.map((f) => f.label)
+          speak(`Hi! I can see we have your first name Rajesh from your PAN card. I need a couple more details: ${fieldLabels.join(" and ")}. You can tell me both at once if you'd like.`)
+        } else if (missingFields.some(f => f.id === "name")) {
           speak("Hi! I can see we have your first name Rajesh from your PAN card. Could you please tell me your complete full name?")
         } else if (missingFields.some(f => f.id === "mothersMaidenName")) {
           speak("Great! Now I need your mother's maiden name for verification purposes. What was your mother's maiden name?")
-        } else {
-          const fieldLabels = missingFields.map((f) => f.label)
-          speak(`I still need a few more details from you: ${fieldLabels.join(", ")}. Could you help me with that?`)
         }
       }
     }
@@ -273,10 +278,10 @@ export default function VoiceCapturePage() {
               <div className="text-center text-sm text-gray-500">
                 <p>Try saying naturally:</p>
                 <ul className="mt-2 space-y-1">
-                  <li>"My full name is Rajesh Kumar Sharma"</li>
-                  <li>"My mother's maiden name is Devi"</li>
-                  <li>"It's Rajesh Kumar Sharma"</li>
-                  <li>"My mom's name was Devi"</li>
+                  <li>"My full name is Rajesh Kumar and my mother's maiden name is Devika"</li>
+                  <li>"Alright, my full name is Rajesh Kumar and my mother's maiden name is Devika. Fill accordingly"</li>
+                  <li>"It's Rajesh Kumar Sharma and my mom's name was Devi"</li>
+                  <li>"My name is Rajesh Kumar Sharma and mother's maiden name is Devika"</li>
                 </ul>
               </div>
             </CardContent>
