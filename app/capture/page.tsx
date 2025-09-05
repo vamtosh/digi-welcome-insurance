@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Mic, MicOff, CheckCircle, AlertCircle, User, CreditCard, MapPin, Calendar, Volume2, Heart, UserCheck } from "lucide-react"
 
 interface FieldState {
@@ -333,13 +334,52 @@ export default function VoiceCapturePage() {
           <div className="space-y-4">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Your Information</h2>
 
-            {fields.map((field) => (
-              <Card
-                key={field.id}
-                className={`transition-all duration-300 ${
-                  field.isComplete ? "border-green-200 bg-green-50" : "border-gray-200"
-                }`}
-              >
+            {/* Completed Fields Accordion */}
+            {fields.some(f => f.isComplete) && (
+              <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="completed-fields" className="border border-green-200 rounded-lg">
+                  <AccordionTrigger className="px-4 py-3 bg-green-50 hover:bg-green-100 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <span className="font-medium text-green-800">
+                        Completed Information ({fields.filter(f => f.isComplete).length} of {fields.length})
+                      </span>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 pb-4">
+                    <div className="space-y-3">
+                      {fields.filter(field => field.isComplete).map((field) => (
+                        <Card key={field.id} className="border-green-200 bg-green-50">
+                          <CardContent className="p-4">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center space-x-2">
+                                {field.icon}
+                                <Label className="font-medium">{field.label}</Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                {field.source && (
+                                  <Badge variant="outline" className="text-xs">
+                                    {field.source}
+                                  </Badge>
+                                )}
+                                <CheckCircle className="h-4 w-4 text-green-500" />
+                              </div>
+                            </div>
+                            <div className="p-3 bg-white rounded border">
+                              <p className="text-gray-900">{field.value}</p>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            )}
+
+            {/* Incomplete Fields */}
+            {fields.filter(field => !field.isComplete).map((field) => (
+              <Card key={field.id} className="border-amber-200 bg-amber-50">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2">
@@ -347,38 +387,23 @@ export default function VoiceCapturePage() {
                       <Label className="font-medium">{field.label}</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      {field.source && (
-                        <Badge variant="outline" className="text-xs">
-                          {field.source}
-                        </Badge>
-                      )}
-                      {field.isComplete ? (
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <AlertCircle className="h-4 w-4 text-amber-500" />
-                      )}
+                      <AlertCircle className="h-4 w-4 text-amber-500" />
                     </div>
                   </div>
 
-                  {field.isComplete ? (
-                    <div className="p-3 bg-white rounded border">
-                      <p className="text-gray-900">{field.value}</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {field.id === "currentAddress" ? (
-                        <Textarea placeholder="Enter your current address" className="min-h-[80px]" />
-                      ) : (
-                        <Input
-                          placeholder={`Enter your ${field.label.toLowerCase()}`}
-                          value={field.value}
-                          onChange={(e) => handleManualInput(field.id, e.target.value)}
-                          type={field.id === "dob" ? "date" : "text"}
-                        />
-                      )}
-                      <p className="text-xs text-gray-500">Speak naturally or type manually</p>
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    {field.id === "currentAddress" ? (
+                      <Textarea placeholder="Enter your current address" className="min-h-[80px]" />
+                    ) : (
+                      <Input
+                        placeholder={`Enter your ${field.label.toLowerCase()}`}
+                        value={field.value}
+                        onChange={(e) => handleManualInput(field.id, e.target.value)}
+                        type={field.id === "dob" ? "date" : "text"}
+                      />
+                    )}
+                    <p className="text-xs text-gray-500">Speak naturally or type manually</p>
+                  </div>
                 </CardContent>
               </Card>
             ))}
